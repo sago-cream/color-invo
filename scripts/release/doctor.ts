@@ -19,7 +19,7 @@ try {
 }
 const requirements: Record<string, { secrets: string[]; variables: string[] }> =
     {
-        Production: {
+        'release-production': {
             secrets: [],
             variables: [],
         },
@@ -37,7 +37,7 @@ if (platforms.includes('ios')) {
         ],
         variables: ['TESTFLIGHT_INTERNAL_GROUP_ID'],
     };
-    requirements.Production.secrets.push(
+    requirements['release-production'].secrets.push(
         'ASC_KEY_ID',
         'ASC_ISSUER_ID',
         'ASC_PRIVATE_KEY'
@@ -54,7 +54,7 @@ if (platforms.includes('android')) {
         ],
         variables: [],
     };
-    requirements.Production.secrets.push('PLAY_SERVICE_ACCOUNT_JSON');
+    requirements['release-production'].secrets.push('PLAY_SERVICE_ACCOUNT_JSON');
 }
 let missing = false;
 for (const [environment, requirement] of Object.entries(requirements)) {
@@ -85,7 +85,7 @@ for (const [environment, requirement] of Object.entries(requirements)) {
     }
 }
 const production = JSON.parse(
-    command(['gh', 'api', `repos/${repo}/environments/Production`])
+    command(['gh', 'api', `repos/${repo}/environments/release-production`])
 );
 if (
     !production.protection_rules?.some(
@@ -94,12 +94,12 @@ if (
 ) {
     missing = true;
     console.log(
-        'Production: configure a required reviewer for the publication approval.'
+        'release-production: configure a required reviewer for the publication approval.'
     );
 }
 console.log(
     missing
         ? 'Account setup is incomplete; no credential values were read.'
-        : 'Release secret names and Production approval are configured. Run a candidate to verify account access.'
+        : 'Release secret names and release-production approval are configured. Run a candidate to verify account access.'
 );
 if (missing) process.exitCode = 1;
