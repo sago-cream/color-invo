@@ -1,5 +1,7 @@
 # Releases
 
+**Opt-in:** Existing local release commands remain available without new GitHub setup. Configure the credentials and environments below, run the release doctor, then set the repository Actions variable `VERIFIED_RELEASES_ENABLED=true`. Before enablement, the automatic preparation, candidate and publication jobs are skipped. Unset the variable to pause new runs; do not interrupt an active submission.
+
 Use the OnTrack-style **review preparation PR → test the distributed candidate → approve publication** path for app releases. The independently Git-connected Vercel website continues to deploy through its existing integration.
 
 1. Main pushes open/update the Release preparation PR with the next version and bilingual notes. Dispatch **Release preparation** manually on main to choose a different version or Android/both platforms. Review and edit `release/notes/en-US.txt` and `release/notes/zh-TW.txt` to remove TODOs and internal changes, then merge.
@@ -19,6 +21,6 @@ Use app-specific iOS App Store signing profiles for `dev.hsichen.colorinvo` and 
 
 Store notes use fragments in `release/changes/PR_NUMBER.json` (en-US and zh-TW); review generated notes (max 500 characters per locale). Final notes may change on main without changing the candidate manifest. Existing Apple listing languages are updated, not newly created. Notes and artifact provenance remain separate.
 
-Rerun failed distribution jobs rather than rebuilding signed artifacts. If a store upload succeeded but is not visible yet, wait for processing and retry; the store adapter resumes the exact build. Candidate artifacts are retained 90 days. Retry a failed publication with the same candidate run/attempt; do not overwrite unrelated active submissions. The legacy local iOS and manually dispatched Android workflows are for operator recovery, not the normal release path; Android release workflows share a serialized queue.
+Rerun failed distribution jobs rather than rebuilding signed artifacts. If a store upload succeeded but is not visible yet, wait for processing and retry; the store adapter resumes the exact build. Candidate artifacts are retained 90 days. Retry a failed publication with the same candidate run/attempt; do not overwrite unrelated active submissions. Local iOS releases and manually dispatched Android releases remain supported alternatives; Android release workflows share a serialized queue.
 
 Local checks: `bun run release:test`, `actionlint .github/workflows/release*.yml`, `bun run ios:check`, `bun run ios:test`. Store operations require actual configured credentials.

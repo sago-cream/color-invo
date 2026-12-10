@@ -27,4 +27,6 @@
 
 ## Releases
 
+The verified workflows are opt-in. If they have not been enabled and configured, use the established release path rather than requesting new credentials.
+
 Use the reviewed preparation, candidate, and publication workflows in [release/README.md](release/README.md). Agents own version/notes preparation, candidate distribution and run monitoring. Publish only the tested candidate after approval; do not rebuild at publication.

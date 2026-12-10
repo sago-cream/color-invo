@@ -188,6 +188,27 @@ test('iOS export preserves allocated versions and safely escapes manual profile 
     }
 });
 
+test('automatic iOS export retains the existing Xcode-managed version behavior', () => {
+    const root = mkdtempSync(join(tmpdir(), 'colorinvo-auto-export-test-'));
+    try {
+        const file = join(root, 'ExportOptions.plist');
+        const result = Bun.spawnSync(
+            ['bash', '-c', 'source "$1"; ios_write_export_options_plist "$2"', 'fixture', resolve('scripts/ios-common.sh'), file],
+            { env: { ...process.env, IOS_ENV_FILE: join(root, 'absent'), IOS_EXPORT_METHOD_VALUE: 'app-store-connect',
+                IOS_EXPORT_DESTINATION_VALUE: 'export', IOS_SIGNING_STYLE_VALUE: 'automatic', IOS_STRIP_SWIFT_SYMBOLS_VALUE: 'true',
+                IOS_UPLOAD_SYMBOLS_VALUE: 'true' }, stdout: 'pipe', stderr: 'pipe' },
+        );
+        expect(result.exitCode).toBe(0);
+        const parse = Bun.spawnSync(['python3', '-c', 'import json,plistlib,sys;print(json.dumps(plistlib.load(open(sys.argv[1],"rb"))))', file]);
+        const data = JSON.parse(parse.stdout.toString());
+        expect(data.signingStyle).toBe('automatic');
+        expect(data.manageAppVersionAndBuildNumber).toBeUndefined();
+        expect(data.provisioningProfiles).toBeUndefined();
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test('actual IPA app/widget versions are checked before publication', () => {
     const root = mkdtempSync(join(tmpdir(), 'colorinvo-ipa-test-'));
     try {

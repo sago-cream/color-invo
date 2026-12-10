@@ -300,10 +300,10 @@ ios_write_export_options_plist() {
 import plistlib, sys
 path, method, destination, style, team, strip, symbols, app, widget = sys.argv[1:]
 data = dict(method=method, destination=destination, signingStyle=style,
-            stripSwiftSymbols=strip == 'true', uploadSymbols=symbols == 'true',
-            manageAppVersionAndBuildNumber=False)
+            stripSwiftSymbols=strip == 'true', uploadSymbols=symbols == 'true')
 if team: data['teamID'] = team
 if style == 'manual':
+    data['manageAppVersionAndBuildNumber'] = False
     if not app or not widget: raise SystemExit('Manual signing requires IOS_APP_PROFILE and IOS_WIDGET_PROFILE.')
     data['provisioningProfiles'] = {'dev.hsichen.colorinvo': app, 'dev.hsichen.colorinvo.widget': widget}
     data['signingCertificate'] = 'Apple Distribution'
