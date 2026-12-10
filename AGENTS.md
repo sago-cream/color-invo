@@ -24,3 +24,7 @@
 
 - Codex image attachments emitted through `nodeRepl.emitImage` from PNG bytes or a `data:image/png;base64,...` URL did not render on mobile, so do not rely on those for review.
 - Prefer keeping temporary screenshots out of git. `/tmp/...` is fine for one-off captures; `.codex-screenshots/` is also ignored by this repo.
+
+## Releases
+
+Use the reviewed preparation, candidate, and publication workflows in [release/README.md](release/README.md). Agents own version/notes preparation, candidate distribution and run monitoring. Publish only the tested candidate after approval; do not rebuild at publication.

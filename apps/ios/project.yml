@@ -31,6 +31,7 @@ targets:
         MARKETING_VERSION: 0.2.0
         PRODUCT_BUNDLE_IDENTIFIER: dev.hsichen.colorinvo
         PRODUCT_NAME: ColorInvo
+        PROVISIONING_PROFILE_SPECIFIER: "$(COLORINVO_APP_PROFILE)"
         TARGETED_DEVICE_FAMILY: 1
     info:
       path: Sources/ColorInvoApp/Info.plist
@@ -67,6 +68,7 @@ targets:
         MARKETING_VERSION: 0.2.0
         PRODUCT_BUNDLE_IDENTIFIER: dev.hsichen.colorinvo.widget
         PRODUCT_NAME: ColorInvoWidget
+        PROVISIONING_PROFILE_SPECIFIER: "$(COLORINVO_WIDGET_PROFILE)"
         SKIP_INSTALL: YES
     info:
       path: Sources/ColorInvoWidget/Info.plist

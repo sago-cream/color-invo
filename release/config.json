@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "bootstrap": {
+    "version": "0.2.0",
+    "sourceSha": "d6ecb3352d4cc6e7028ab08e007f9d1fdc801cd4"
+  },
+  "iosAppId": "6786967206",
+  "bundleId": "dev.hsichen.colorinvo",
+  "locales": [
+    "en-US",
+    "zh-TW"
+  ],
+  "minimumIosBuild": 6,
+  "minimumAndroidVersionCode": 1
+}

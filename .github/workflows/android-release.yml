@@ -42,7 +42,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-play-release
+  group: colorinvo-release
   cancel-in-progress: false
 
 env:
