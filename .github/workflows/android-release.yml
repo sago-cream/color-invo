@@ -42,7 +42,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-play-release
+  group: colorinvo-release
   cancel-in-progress: false
 
 env:
@@ -106,6 +106,8 @@ jobs:
             python3 scripts/android-play-credentials.py
           fi
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - uses: actions/cache@v4
         with:
