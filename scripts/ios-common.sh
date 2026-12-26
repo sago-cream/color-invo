@@ -99,7 +99,7 @@ ios_die() {
 
 ios_generate_project() {
     command -v xcodegen >/dev/null || ios_die "xcodegen is required. Install it before running iOS scripts."
-    xcodegen generate --spec "$IOS_PROJECT_SPEC_PATH" --project "$IOS_APP_DIR" --project-root "$IOS_APP_DIR"
+    xcodegen generate --spec "$IOS_PROJECT_SPEC_PATH" --project "$IOS_APP_DIR" --project-root "$IOS_APP_DIR" "$@"
     "$IOS_ROOT_DIR/scripts/ios-patch-project-capabilities.sh"
 }
 
