@@ -39,15 +39,6 @@ test('preparation workflow accepts an omitted version and rejects a reused versi
                 join(root, 'scripts/release', name)
             );
         }
-        const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
-        writeFileSync(
-            join(root, 'package.json'),
-            JSON.stringify({
-                scripts: {
-                    'release:prepare': packageJson.scripts['release:prepare'],
-                },
-            })
-        );
         mkdirSync(join(root, 'release/changes'), { recursive: true });
         mkdirSync(join(root, 'apps/ios/ColorInvo.xcodeproj'), {
             recursive: true,

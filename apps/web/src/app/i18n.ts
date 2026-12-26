@@ -76,7 +76,6 @@ export const COPY = {
                         title: 'Keep it easy to scan',
                     },
                 ],
-                title: 'Pick the perfect colors for your carrier—or add a cat.',
                 titlePhrases: [
                     'Pick the perfect colors ',
                     'for your carrier',
@@ -275,7 +274,6 @@ export const COPY = {
                         title: '確保條碼清楚可掃',
                     },
                 ],
-                title: '為你的載具挑選完美配色（或是貓貓）',
                 titlePhrases: ['為你的載具', '挑選完美配色', '（或是貓貓）'],
             },
             legal: {

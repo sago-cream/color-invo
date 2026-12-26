@@ -5,7 +5,6 @@ source "$SCRIPT_DIR/android-common.sh"
 
 ANDROID_RELEASE_PROMPT="${ANDROID_RELEASE_PROMPT:-1}"
 android_resolve_release_versions
-export ANDROID_VERSION_NAME ANDROID_VERSION_CODE
 
 android_require_release_signing
 android_require_play_credentials

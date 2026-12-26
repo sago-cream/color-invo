@@ -4,18 +4,8 @@ import UIKit
 import UniformTypeIdentifiers
 
 // UIImage is decoded off the MainActor and then treated as immutable render input.
-struct WallpaperPreviewImage: Identifiable, Equatable, @unchecked Sendable {
-    let id: UUID
+struct WallpaperPreviewImage: @unchecked Sendable {
     let image: UIImage
-
-    init(image: UIImage) {
-        id = UUID()
-        self.image = image
-    }
-
-    static func == (lhs: WallpaperPreviewImage, rhs: WallpaperPreviewImage) -> Bool {
-        lhs.id == rhs.id
-    }
 }
 
 struct WallpaperImageAnalysis: Sendable {

@@ -26,8 +26,6 @@ export const ROUTES = {
 export type Locale = keyof typeof ROUTES;
 export type SitePage = keyof (typeof ROUTES)['zh'];
 
-export const DEFAULT_LOCALE: Locale = 'zh';
-
 export const LOCALES = ['zh', 'en'] as const satisfies readonly Locale[];
 
 export function routeFor(locale: Locale, page: SitePage): string {

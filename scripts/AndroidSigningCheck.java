@@ -49,7 +49,6 @@ class AndroidSigningCheck {
 
     private static X509Certificate verifyBundle(Path path) throws Exception {
         X509Certificate signer = null;
-        int entries = 0;
         try (JarFile jar = new JarFile(path.toFile(), true)) {
             var iterator = jar.entries();
             while (iterator.hasMoreElements()) {
@@ -62,10 +61,9 @@ class AndroidSigningCheck {
                 X509Certificate current = (X509Certificate) certificates[0];
                 if (signer != null && !signer.equals(current)) throw new IllegalArgumentException("Bundle contains mixed signing certificates");
                 signer = current;
-                entries++;
             }
         }
-        if (entries == 0 || signer == null) throw new IllegalArgumentException("Bundle has no signed content");
+        if (signer == null) throw new IllegalArgumentException("Bundle has no signed content");
         return signer;
     }
 }

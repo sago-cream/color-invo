@@ -55,7 +55,6 @@ jobs:
             APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
             ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
             ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-            TESTFLIGHT_INTERNAL_GROUP_ID: ${{ vars.TESTFLIGHT_INTERNAL_GROUP_ID }}
             IOS_MARKETING_VERSION: ${{ needs.config.outputs.version }}
             IOS_RELEASE_PROMPT: '0'
         steps:
@@ -108,9 +107,6 @@ jobs:
             ANDROID_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
             ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
             ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-            PLAY_TRACK: internal
-            PLAY_RELEASE_STATUS: completed
-            PLAY_VALIDATE_ONLY: 'false'
         steps:
             - uses: actions/checkout@v4
             - uses: oven-sh/setup-bun@v2
