@@ -185,7 +185,6 @@ img {
 
 .appStoreCta__badge {
     width: 168px;
-    height: auto;
 }
 
 .widgetShowcase {
@@ -364,8 +363,7 @@ img {
 
 .homeFlow__content p,
 .legalSection p,
-.legalSection li,
-.supportList__body {
+.legalSection li {
     color: var(--clr-text-muted);
     text-wrap: pretty;
 }
@@ -388,7 +386,6 @@ img {
 
 .legalHero {
     display: grid;
-    gap: var(--space-16);
     max-width: var(--size-legal-max);
     padding-block: var(--space-64) var(--space-40);
 }
@@ -463,13 +460,8 @@ img {
 }
 
 @media (max-width: 800px) {
-    .siteNav,
-    .siteFooter__inner,
     .homeHero {
         align-items: center;
-    }
-
-    .homeHero {
         padding-block: var(--space-48) var(--space-40);
     }
 
