@@ -8,8 +8,6 @@ ARCHIVE_PATH="${IOS_ARCHIVE_PATH:-$IOS_ROOT_DIR/build/archive/ColorInvo.xcarchiv
 
 ios_generate_project
 ios_resolve_release_versions
-MARKETING_VERSION="$IOS_MARKETING_VERSION"
-BUILD_NUMBER="$IOS_BUILD_NUMBER"
 ios_require_development_team "signing an iOS archive"
 ios_set_app_store_auth_args
 ios_set_provisioning_args
@@ -26,8 +24,8 @@ XCODEBUILD_ARGS=(
     ${IOS_PROVISIONING_ARGS[@]+"${IOS_PROVISIONING_ARGS[@]}"}
     ${APP_STORE_AUTH_ARGS[@]+"${APP_STORE_AUTH_ARGS[@]}"}
     DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
-    MARKETING_VERSION="$MARKETING_VERSION"
-    CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+    MARKETING_VERSION="$IOS_MARKETING_VERSION"
+    CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER"
 )
 
 if [[ "${IOS_SIGNING_STYLE:-automatic}" == manual ]]; then
