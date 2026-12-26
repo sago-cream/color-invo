@@ -133,6 +133,10 @@ test('preparation workflow accepts an omitted version and rejects a reused versi
                 stderr: 'pipe',
             }).exitCode
         ).not.toBe(0);
+        writeFileSync(project, '// No marketing version settings');
+        expect(() => run([process.execPath, check, 'check'])).toThrow(
+            'Xcode marketing version missing'
+        );
     } finally {
         rmSync(root, { recursive: true, force: true });
     }

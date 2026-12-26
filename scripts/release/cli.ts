@@ -33,20 +33,16 @@ switch (operation) {
     case 'check': {
         const candidate = readCandidate();
         readNotes();
-        const project = readFileSync(
-            'apps/ios/ColorInvo.xcodeproj/project.pbxproj',
-            'utf8'
-        );
-        if (
-            candidate.platforms.includes('ios') &&
-            [...project.matchAll(/MARKETING_VERSION = ([^;]+);/g)].some(
-                (m) => m[1] !== candidate.version
-            )
-        )
-            throw new Error(
-                'Xcode marketing version differs from the release candidate.'
-            );
         if (candidate.platforms.includes('ios')) {
+            const project = readFileSync(
+                'apps/ios/ColorInvo.xcodeproj/project.pbxproj',
+                'utf8'
+            );
+            const settings = [...project.matchAll(/MARKETING_VERSION = ([^;]+);/g)];
+            if (!settings.length || settings.some((m) => m[1] !== candidate.version))
+                throw new Error(
+                    'Xcode marketing version missing or different from the release candidate.'
+                );
             const spec = readFileSync('apps/ios/project.yml', 'utf8');
             const versions = [...spec.matchAll(/MARKETING_VERSION: ([^\n]+)/g)].map(m => m[1].trim());
             if (versions.length < 2 || versions.some(v => v !== candidate.version))
