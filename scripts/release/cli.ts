@@ -87,7 +87,7 @@ switch (operation) {
                 readCandidate().version,
                 value,
             ]);
-        seal(directory, platform as Platform, sourceSha, value || '0');
+        seal(directory, platform as Platform, sourceSha, value);
         break;
     }
     case 'verify': {

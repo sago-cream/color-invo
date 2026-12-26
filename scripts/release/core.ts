@@ -131,6 +131,18 @@ export function inventory(
     }
     return result;
 }
+function validBuildNumber(platform: Platform, number: string) {
+    if (typeof number !== 'string' || !/^\d+$/.test(number)) return false;
+    return platform === 'ios' || (!number.startsWith('0') && Number(number) <= 2100000000);
+}
+
+function artifactFiles(directory: string, platform: Platform) {
+    const files = inventory(directory);
+    const binary = platform === 'ios' ? 'ColorInvo.ipa' : 'app-release.aab';
+    if (!files[binary]) throw new Error(`Release artifact is missing ${binary}.`);
+    return files;
+}
+
 export function seal(
     directory: string,
     platform: Platform,
@@ -142,13 +154,11 @@ export function seal(
     if (
         !candidate.platforms.includes(platform) ||
         !/^[a-f0-9]{40}$/.test(sourceSha) ||
-        !/^\d+$/.test(buildNumber)
+        !validBuildNumber(platform, buildNumber)
     ) {
         throw new Error('Invalid release provenance.');
     }
-    const files = inventory(directory);
-    if (Object.keys(files).length < 4)
-        throw new Error('Release artifact is incomplete.');
+    const files = artifactFiles(directory, platform);
     const manifest: Manifest = {
         schemaVersion: 1,
         platform,
@@ -176,7 +186,7 @@ export function verify(
         m.platform !== platform ||
         m.sourceSha !== sourceSha ||
         !/^[a-f0-9]{40}$/.test(sourceSha) ||
-        !/^\d+$/.test(m.buildNumber)
+        !validBuildNumber(platform, m.buildNumber)
     )
         throw new Error('Artifact provenance mismatch.');
     const candidate = readCandidate(join(directory, 'candidate.json'));
@@ -186,7 +196,7 @@ export function verify(
     )
         throw new Error('Artifact version mismatch.');
     readNotes(join(directory, 'notes'));
-    const files = inventory(directory);
+    const files = artifactFiles(directory, platform);
     if (
         JSON.stringify(Object.entries(files).sort()) !==
         JSON.stringify(Object.entries(m.files).sort())

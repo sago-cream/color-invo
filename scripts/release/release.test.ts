@@ -38,7 +38,7 @@ afterEach(() => {
     for (const directory of temporary.splice(0))
         rmSync(directory, { recursive: true, force: true });
 });
-function fixture() {
+function fixture(platform: 'ios' | 'android' = 'ios') {
     const directory = mkdtempSync(join(tmpdir(), 'colorinvo-release-test-'));
     temporary.push(directory);
     mkdirSync(join(directory, 'notes'));
@@ -50,7 +50,7 @@ function fixture() {
             previousVersion: '0.5.2',
             previousSha: sha,
             changesThroughSha: sha,
-            platforms: ['ios'],
+            platforms: [platform],
         })
     );
     for (const locale of config.locales)
@@ -58,7 +58,8 @@ function fixture() {
             join(directory, 'notes', `${locale}.txt`),
             'Reviewed release note.'
         );
-    writeFileSync(join(directory, 'app.ipa'), 'export default {}');
+    const binary = platform === 'ios' ? 'ColorInvo.ipa' : 'app-release.aab';
+    writeFileSync(join(directory, binary), 'fixture');
     return directory;
 }
 function response(data: unknown, status = 200) {
@@ -90,14 +91,26 @@ describe('release provenance', () => {
         expect(() => verify(directory, 'ios', 'b'.repeat(40))).toThrow(
             'provenance'
         );
-        writeFileSync(join(directory, 'app.ipa'), 'tampered');
+        writeFileSync(join(directory, 'ColorInvo.ipa'), 'tampered');
         expect(() => verify(directory, 'ios', sha)).toThrow('checksums');
-        writeFileSync(join(directory, 'app.ipa'), 'export default {}');
+        writeFileSync(join(directory, 'ColorInvo.ipa'), 'fixture');
         writeFileSync(join(directory, 'extra'), 'extra');
         expect(() => verify(directory, 'ios', sha)).toThrow('checksums');
         rmSync(join(directory, 'extra'));
-        symlinkSync('app.ipa', join(directory, 'link'));
+        symlinkSync('ColorInvo.ipa', join(directory, 'link'));
         expect(() => verify(directory, 'ios', sha)).toThrow('symlinks');
+    });
+    test('Android requires a valid version code and the expected bundle', () => {
+        const directory = fixture('android');
+        for (const code of ['', '0', '01', '2100000001']) {
+            expect(() => seal(directory, 'android', sha, code)).toThrow('provenance');
+        }
+        seal(directory, 'android', sha, '42');
+        expect(verify(directory, 'android', sha).buildNumber).toBe('42');
+        rmSync(join(directory, 'app-release.aab'));
+        writeFileSync(join(directory, 'release-manifest.json'), '{}');
+        expect(() => seal(directory, 'android', sha, '42')).toThrow('app-release.aab');
+        expect(() => verify(directory, 'android', sha)).toThrow('app-release.aab');
     });
     test('notes must be localized, reviewed and fit both stores', () => {
         const directory = fixture();
