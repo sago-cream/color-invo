@@ -2,17 +2,13 @@ import Foundation
 import SwiftUI
 import UIKit
 
-struct BarcodePalette: Codable, Equatable, Identifiable, Sendable {
+struct BarcodePalette: Codable, Equatable, Sendable {
     var name: String
     var barColor: RGBAColor
     var backgroundColor: RGBAColor
 
     static let symbolContrastStandard = 0.70
     static let minimumBackgroundReflectance = 0.70
-
-    var id: String {
-        "\(name)-\(barColor.identity)-\(backgroundColor.identity)"
-    }
 
     var meetsCommercialGuidance: Bool {
         backgroundScannerReflectance >= Self.minimumBackgroundReflectance
@@ -31,19 +27,6 @@ struct BarcodePalette: Codable, Equatable, Identifiable, Sendable {
 
     var scannerSymbolContrast: Double {
         max(0, backgroundScannerReflectance - barScannerReflectance)
-    }
-
-    var contrastSummary: String {
-        let comparisonOperator = scannerSymbolContrast >= Self.symbolContrastStandard
-            ? "≥"
-            : "<"
-
-        return String(
-            format: "符號反差 %.0f%% %@ %.0f%%",
-            scannerSymbolContrast * 100,
-            comparisonOperator,
-            Self.symbolContrastStandard * 100
-        )
     }
 
     var standardMessage: String {
@@ -172,16 +155,6 @@ struct RGBAColor: Codable, Equatable, Sendable {
         Color(red: red, green: green, blue: blue, opacity: alpha)
     }
 
-    var relativeLuminance: Double {
-        let linearRed = linearized(red)
-        let linearGreen = linearized(green)
-        let linearBlue = linearized(blue)
-
-        return 0.2126 * linearRed
-            + 0.7152 * linearGreen
-            + 0.0722 * linearBlue
-    }
-
     var scannerReflectance: Double {
         // Approximate red-light scanner reflectance for color-picking guidance.
         red
@@ -209,54 +182,10 @@ struct RGBAColor: Codable, Equatable, Sendable {
 
         return normalizedHue <= 40 || normalizedHue >= 340
     }
-
-    var identity: String {
-        [
-            red,
-            green,
-            blue,
-            alpha,
-        ]
-        .map { String(Int(($0 * 10_000).rounded())) }
-        .joined(separator: ",")
-    }
-
-    private func linearized(_ channel: Double) -> Double {
-        if channel <= 0.03928 {
-            return channel / 12.92
-        }
-
-        return pow((channel + 0.055) / 1.055, 2.4)
-    }
 }
 
 enum WallpaperPaletteGenerator {
     private static let symbolContrastCushion = 0.02
-
-    static func dominantColor(from image: UIImage) -> RGBAColor? {
-        representativeColors(from: image).first
-    }
-
-    static func representativeColors(from image: UIImage) -> [RGBAColor] {
-        let sampleWidth = 40
-        let sampleHeight = 40
-        let sampleSize = CGSize(width: sampleWidth, height: sampleHeight)
-        let rendererFormat = UIGraphicsImageRendererFormat()
-        rendererFormat.scale = 1
-
-        let thumbnail = UIGraphicsImageRenderer(
-            size: sampleSize,
-            format: rendererFormat
-        ).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: sampleSize))
-        }
-
-        guard let thumbnailImage = thumbnail.cgImage else {
-            return []
-        }
-
-        return representativeColors(from: thumbnailImage)
-    }
 
     static func representativeColors(from image: CGImage) -> [RGBAColor] {
         let sampleWidth = 40
@@ -302,11 +231,7 @@ enum WallpaperPaletteGenerator {
         }
 
         let candidates = buckets.values
-            .compactMap { bucket -> PaletteSource? in
-                guard bucket.weight > 0 else {
-                    return nil
-                }
-
+            .map { bucket -> PaletteSource in
                 let color = RGBAColor(
                     red: bucket.red / bucket.weight,
                     green: bucket.green / bucket.weight,

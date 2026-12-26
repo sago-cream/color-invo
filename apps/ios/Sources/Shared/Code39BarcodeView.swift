@@ -972,10 +972,6 @@ enum Code39Encoder {
 
     static func elements(for value: String) -> [Element] {
         let characters = Array("*\(value)*")
-        guard characters.allSatisfy({ patterns[$0] != nil }) else {
-            return []
-        }
-
         var elements = [Element(isBar: false, units: quietZone)]
 
         for (characterIndex, character) in characters.enumerated() {
@@ -1000,14 +996,5 @@ enum Code39Encoder {
         elements.append(Element(isBar: false, units: quietZone))
 
         return elements
-    }
-
-    static func visibleBarcodeInset(for value: String, width: CGFloat) -> CGFloat {
-        let totalUnits = elements(for: value).reduce(0) { $0 + $1.units }
-        guard totalUnits > 0 else {
-            return 0
-        }
-
-        return width * CGFloat(quietZone) / CGFloat(totalUnits)
     }
 }

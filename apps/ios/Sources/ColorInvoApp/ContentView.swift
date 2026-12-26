@@ -663,8 +663,6 @@ private enum ColorInvoControlState {
 }
 
 private enum ColorInvoColor {
-    static let frozenLake = Color(red: 112 / 255, green: 214 / 255, blue: 255 / 255)
-    static let roseKiss = Color(red: 255 / 255, green: 112 / 255, blue: 166 / 255)
     static let primary = Color(red: 0 / 255, green: 126 / 255, blue: 168 / 255)
     static let attention = Color(red: 180 / 255, green: 98 / 255, blue: 20 / 255)
     static let background = Color.white
