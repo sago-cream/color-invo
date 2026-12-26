@@ -26,6 +26,13 @@ class CarrierEditorScreenTest {
         composeRule.waitForIdle()
     }
 
+    @Test fun privacyEntryOpensAndDismissesAppInformation() {
+        composeRule.onNodeWithTag("privacy").performScrollTo().performClick()
+        composeRule.onNodeWithTag("app-information").assertIsDisplayed()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.done)).performClick()
+        composeRule.onNodeWithTag("app-information").assertDoesNotExist()
+    }
+
     @Test fun carrierEntryUpdatesPreviewAndValidation() {
         composeRule.onNodeWithTag("widget-status").assertTextContains(composeRule.activity.getString(R.string.not_synced))
         composeRule.onNodeWithTag("carrier-code").performTextReplacement("abc1234")
