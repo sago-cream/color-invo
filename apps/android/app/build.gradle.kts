@@ -35,6 +35,8 @@ android {
         versionCode = providers.gradleProperty("versionCode").orElse("1").get().toInt()
         versionName = providers.gradleProperty("versionName").orElse("0.1.0").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // scripts/android-screenshots.sh invokes this exporter directly with a locale.
+        testInstrumentationRunnerArguments["notClass"] = "dev.hsichen.colorinvo.PlayStoreScreenshotTest"
         vectorDrawables.useSupportLibrary = true
     }
 

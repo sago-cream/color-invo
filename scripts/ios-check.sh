@@ -25,6 +25,11 @@ while IFS= read -r strings_file; do
     plutil -lint "$strings_file" >/dev/null
 done < <(find "$IOS_APP_DIR/Sources" -name "*.strings" -type f | sort)
 
+# The test scheme builds both the app and its embedded widget.
+if [[ "${1:-}" == "--test" ]]; then
+    exec "$IOS_ROOT_DIR/scripts/ios-test.sh"
+fi
+
 "$IOS_ROOT_DIR/scripts/ios-build.sh" >/dev/null
 
 echo "iOS project, localization, entitlements, and simulator build checks passed for $IOS_SCHEME_NAME."

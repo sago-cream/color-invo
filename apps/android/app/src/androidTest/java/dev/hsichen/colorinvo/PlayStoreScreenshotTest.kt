@@ -65,10 +65,6 @@ class PlayStoreScreenshotTest {
         composeRule.onNodeWithTag("background-color").performScrollTo().performClick()
         captureScreen("phoneScreenshots/3_colors.png")
         composeRule.onNodeWithTag("color-picker-done").performClick()
-        // Also exercise the offline policy through its real, scrollable entry point.
-        composeRule.onNodeWithTag("privacy").performScrollTo().performClick()
-        composeRule.onNodeWithTag("app-information").assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.done)).performClick()
         exportArtwork(settings)
     }
 

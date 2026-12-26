@@ -23,5 +23,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
-      - run: scripts/ios-check.sh
-      - run: scripts/ios-test.sh
+      - run: scripts/ios-check.sh --test

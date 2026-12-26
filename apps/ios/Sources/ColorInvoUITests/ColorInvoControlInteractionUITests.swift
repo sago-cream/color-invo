@@ -17,12 +17,16 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
 
         for style in ["貓貓", "顏料", "極簡"] {
             selectDecoration(style)
+            XCTAssertTrue(
+                app.buttons["wallpaperPaletteOption.0"].isEnabled,
+                "wallpaper palettes should be enabled for \(style)"
+            )
 
             for index in [1, 2, 0] {
                 perform(.palette(index))
             }
 
-            assertCoreControlsHittable()
+            assertColorPickerFrames()
         }
     }
 
@@ -45,23 +49,6 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         }
     }
 
-    func testWallpaperPaletteControlsStayAvailableForEveryStyle() {
-        launchShowcaseApp()
-
-        let paletteButton = app.buttons["wallpaperPaletteOption.0"]
-        XCTAssertTrue(
-            paletteButton.waitForExistence(timeout: 3),
-            "wallpaper palettes should exist"
-        )
-        XCTAssertTrue(paletteButton.isEnabled, "wallpaper palettes should be enabled for cat")
-
-        selectDecoration("顏料")
-        XCTAssertTrue(paletteButton.isEnabled, "wallpaper palettes should be enabled for paint")
-
-        selectDecoration("極簡")
-        XCTAssertTrue(paletteButton.isEnabled, "wallpaper palettes should be enabled for minimal")
-    }
-
     private func launchShowcaseApp() {
         app?.terminate()
         app = XCUIApplication()
@@ -79,7 +66,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         switch operation {
         case .palette:
             let button = app.buttons[operation.identifier]
-            XCTAssertTrue(button.waitForExistence(timeout: 3), "\(operation.identifier) should exist")
+            XCTAssertTrue(button.exists || button.waitForExistence(timeout: 3), "\(operation.identifier) should exist")
             scrollToHittable(button)
             XCTAssertTrue(button.isHittable, "\(operation.identifier) should be hittable")
             button.tap()
@@ -95,13 +82,13 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 3), "decoration picker should exist")
 
         let button = picker.buttons[label]
-        XCTAssertTrue(button.waitForExistence(timeout: 3), "\(label) decoration should exist")
+        XCTAssertTrue(button.exists || button.waitForExistence(timeout: 3), "\(label) decoration should exist")
         scrollToHittable(button)
         XCTAssertTrue(button.isHittable, "\(label) decoration should be hittable")
         button.tap()
     }
 
-    private func assertCoreControlsHittable(
+    private func assertColorPickerFrames(
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
@@ -125,7 +112,8 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
     }
 
     private func scrollToHittable(_ element: XCUIElement) {
-        for _ in 0..<4 where !element.isHittable {
+        for _ in 0..<4 {
+            if element.isHittable { return }
             if element.frame.midY < app.frame.midY {
                 app.swipeDown()
             } else {
@@ -152,6 +140,8 @@ private extension XCUIElement {
     }
 
     func waitForValue(_ expectedValue: String, timeout: TimeInterval) -> Bool {
+        if value as? String == expectedValue { return true }
+
         let predicate = NSPredicate { element, _ in
             guard let element = element as? XCUIElement else {
                 return false
