@@ -62,6 +62,17 @@ struct ContentView: View {
         }
         .onChange(of: model.draftSettings) { _, _ in model.persistDraft() }
         .onChange(of: panel) { _, _ in carrierFieldFocused = false }
+        // The keyboard can move customColors between the footer and the scroll view.
+        // Keep the naming alert attached to the editor throughout that change.
+        .alert(model.currentSavedPalette == nil ? "另存配色" : "重新命名", isPresented: $namingPalette) {
+            TextField("配色名稱", text: $paletteName)
+            Button("取消", role: .cancel) {}
+            Button("儲存") {
+                model.savePalette(named: paletteName)
+                paletteSource = .saved
+            }
+            .disabled(paletteName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
         .sheet(isPresented: $showingGuide) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
@@ -463,15 +474,6 @@ struct ContentView: View {
                     .disabled(model.isAnalyzingWallpaper)
                     .accessibilityIdentifier("savePalette")
                 }
-            }
-            .alert(model.currentSavedPalette == nil ? "另存配色" : "重新命名", isPresented: $namingPalette) {
-                TextField("配色名稱", text: $paletteName)
-                Button("取消", role: .cancel) {}
-                Button("儲存") {
-                    model.savePalette(named: paletteName)
-                    paletteSource = .saved
-                }
-                .disabled(paletteName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .alert("刪除配色", isPresented: $deletingPalette) {
                 Button("取消", role: .cancel) {}
