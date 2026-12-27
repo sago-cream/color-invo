@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 
 import {
     command,
@@ -25,6 +25,8 @@ for (const platform of candidate.platforms) {
         ]);
     }
     if (platform === 'android') {
+        if (statSync(`${directory}/app-release.aab`).size === 0)
+            throw new Error('Android bundle is empty.');
         const bundle = JSON.parse(
             readFileSync(`${directory}/release-manifest.json`, 'utf8')
         );
