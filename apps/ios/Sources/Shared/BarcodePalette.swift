@@ -10,6 +10,10 @@ struct BarcodePalette: Codable, Equatable, Sendable {
     static let symbolContrastStandard = 0.70
     static let minimumBackgroundReflectance = 0.70
 
+    func hasSameColors(as other: BarcodePalette) -> Bool {
+        barColor.hexString == other.barColor.hexString && backgroundColor.hexString == other.backgroundColor.hexString
+    }
+
     var meetsCommercialGuidance: Bool {
         backgroundScannerReflectance >= Self.minimumBackgroundReflectance
             && barScannerReflectance <= backgroundScannerReflectance / 2
@@ -65,6 +69,15 @@ struct BarcodePalette: Codable, Equatable, Sendable {
         barColor: RGBAColor(hex: 0x000000),
         backgroundColor: RGBAColor(hex: 0xFFFFFF)
     )
+
+    static let featured = [
+        classic,
+        BarcodePalette(name: "薄荷", barColor: RGBAColor(hex: 0x07483C), backgroundColor: RGBAColor(hex: 0xCCF3D9)),
+        BarcodePalette(name: "桃霞", barColor: RGBAColor(hex: 0x382343), backgroundColor: RGBAColor(hex: 0xFFD0B5)),
+        BarcodePalette(name: "海鹽", barColor: RGBAColor(hex: 0x063F61), backgroundColor: RGBAColor(hex: 0xC4E8FF)),
+        BarcodePalette(name: "蜂蜜", barColor: RGBAColor(hex: 0x273324), backgroundColor: RGBAColor(hex: 0xFFE490)),
+        BarcodePalette(name: "紫藤", barColor: RGBAColor(hex: 0x2E2056), backgroundColor: RGBAColor(hex: 0xEBDAFF)),
+    ]
 
     static let showcase = BarcodePalette(
         name: "桌布清亮",
@@ -182,6 +195,13 @@ struct RGBAColor: Codable, Equatable, Sendable {
 
         return normalizedHue <= 40 || normalizedHue >= 340
     }
+
+    var hexString: String {
+        func byte(_ channel: Double) -> Int {
+            Int((min(1, max(0, channel)) * 255).rounded())
+        }
+        return String(format: "#%02X%02X%02X", byte(red), byte(green), byte(blue))
+    }
 }
 
 enum WallpaperPaletteGenerator {
@@ -267,10 +287,10 @@ enum WallpaperPaletteGenerator {
         }
 
         let names = ["桌布主色", "桌布副色", "桌布點綴"]
-        let hueOffsets = [0.50, 0.34, 0.66]
+        let hueOffsets = [0.00, 0.50, 0.08]
         let fallbackSourceHueOffsets = [0.00, 0.08, 0.92]
-        let backgroundMixAmounts = [0.76, 0.84, 0.90]
-        let barBrightness = [0.15, 0.18, 0.13]
+        let backgroundMixAmounts = [0.54, 0.68, 0.82]
+        let barBrightness = [0.25, 0.23, 0.19]
 
         return names.indices.map { index in
             let sourceColor = sourceColors.indices.contains(index)
@@ -398,7 +418,7 @@ enum WallpaperPaletteGenerator {
         let normalizedHue = hue - floor(hue)
         let degrees = normalizedHue * 360
 
-        if degrees <= 40 || degrees >= 340 {
+        if degrees <= 45 || degrees >= 335 {
             return 210 / 360
         }
 

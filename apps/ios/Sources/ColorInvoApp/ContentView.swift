@@ -6,6 +6,15 @@ struct ContentView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var model: CarrierEditorModel
     @FocusState private var carrierFieldFocused: Bool
+    @State private var carrierFieldBounds = CGRect.zero
+    @State private var panel: Panel = .carrier
+    @State private var showingGuide = false
+    @State private var loaded = false
+    private enum PaletteSource { case featured, wallpaper, saved }
+    @State private var paletteSource: PaletteSource = .featured
+    @State private var namingPalette = false
+    @State private var deletingPalette = false
+    @State private var paletteName = ""
 
     private var carrierSuffixBinding: Binding<String> {
         Binding(
@@ -28,151 +37,304 @@ struct ContentView: View {
 #endif
 
     var body: some View {
-        ScrollViewReader { scrollProxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    scrollContentSections
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, alignment: .top)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(ColorInvoColor.background.ignoresSafeArea())
+        Group {
 #if DEBUG
-            .onAppear {
-                guard opensWidgetScreenshot else {
-                    return
-                }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    scrollProxy.scrollTo(Self.widgetScreenshotSectionID, anchor: .top)
-                }
+            if opensWidgetScreenshot {
+                // The App Store composer crops this centered, full-width artwork.
+                scaledWidgetArtwork(model.decoration)
+                    .aspectRatio(329 / 155, contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea()
+            } else {
+                editor
             }
+#else
+            editor
 #endif
         }
-        .preferredColorScheme(.light)
         .tint(ColorInvoColor.primary)
         .task {
+            guard !loaded else { return }
             await model.start()
+            panel = model.isValid ? (model.canCreateSettings ? .style : .colors) : .carrier
+            paletteSource = model.hasWallpaperColors ? .wallpaper : .featured
+            loaded = true
+        }
+        .onChange(of: model.draftSettings) { _, _ in model.persistDraft() }
+        .onChange(of: panel) { _, _ in carrierFieldFocused = false }
+        .sheet(isPresented: $showingGuide) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack {
+                        Text("加入主畫面").font(.title2.bold())
+                        Spacer()
+                        Button("完成") { showingGuide = false }
+                            .buttonStyle(EditorLinkStyle())
+                            .accessibilityIdentifier("closeGuide")
+                    }
+                    installInstruction(number: 1, text: "長按主畫面空白處。")
+                    installInstruction(number: 2, text: "點選「編輯」或「＋」，再選擇「加入小工具」。")
+                    installInstruction(number: 3, text: "搜尋「條色盤」，加入後點選「完成」。")
+                }.padding(24)
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
     }
 
-    private static let widgetScreenshotSectionID = "colorinvo-widget-screenshot-section"
-
-    @ViewBuilder
-    private var scrollContentSections: some View {
-#if DEBUG
-        if opensWidgetScreenshot {
-            widgetSection
-                .id(Self.widgetScreenshotSectionID)
-
-            Color.clear
-                .frame(height: 520)
-        } else {
-            editorSections
+    private var editor: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 8) {
+                HStack {
+                    HStack(spacing: 8) {
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Image("BrandIcon").resizable().frame(width: 32, height: 32)
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                .accessibilityHidden(true)
+                        }
+                        Text("app.title").font(.system(.title2, design: .rounded, weight: .bold))
+                            .tracking(-0.7).foregroundStyle(ColorInvoColor.text)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if !carrierFieldFocused && (model.hasEdits || (!model.isValid && panel != .carrier)) {
+                        widgetActions
+                    }
+                    Button {
+                        carrierFieldFocused = false
+                        showingGuide = true
+                    } label: {
+                        Image(systemName: "questionmark.circle").font(.title2)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("加入主畫面")
+                    .accessibilityIdentifier("widgetHelp")
+                }
+                if model.isValid {
+                    // Keep the preview fixed unless the keyboard leaves too little room for entry.
+                    let preferred = min(192, proxy.size.width * 0.44)
+                    let reserve: CGFloat = dynamicTypeSize.isAccessibilitySize ? 328 : 268
+                    widgetPreview(height: min(preferred, max(88, proxy.size.height - reserve)))
+                }
+                // Let large accessibility text scroll as one page on short screens.
+                let pinColors = panel == .colors && !dynamicTypeSize.isAccessibilitySize && proxy.size.height >= 540
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        switch panel {
+                        case .carrier: carrierSection
+                        case .style: widgetSection
+                        case .colors:
+                            themeSection
+                            if !pinColors { customColors }
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                }
+                .id(panel)
+                .scrollDismissesKeyboard(.interactively)
+                if pinColors { customColors }
+                if carrierFieldFocused {
+                    Button { carrierFieldFocused = false } label: {
+                        Image(systemName: "keyboard.chevron.compact.down")
+                            .font(.title3)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("收起鍵盤")
+                    .accessibilityIdentifier("dismissCarrierKeyboard")
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                } else {
+                    panelPicker
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
+            .background(ColorInvoColor.background.ignoresSafeArea())
+            .coordinateSpace(name: "editor")
+            .contentShape(Rectangle())
+            .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named("editor")).onEnded { tap in
+                if carrierFieldFocused && !carrierFieldBounds.contains(tap.location) {
+                    carrierFieldFocused = false
+                }
+            })
+            .disabled(!loaded)
         }
-#else
-        editorSections
-#endif
     }
 
-    @ViewBuilder
-    private var editorSections: some View {
-        widgetSection
-        carrierSection
-        themeSection
+    private var panelPicker: some View {
+        Picker("我的小工具", selection: $panel) {
+            ForEach(Panel.allCases, id: \.self) { item in
+                Text(item.label).tag(item)
+            }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+        .frame(minHeight: 44)
     }
+
+    private func installInstruction(number: Int, text: LocalizedStringKey) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(number)")
+                .colorInvoText(.control)
+                .foregroundStyle(ColorInvoColor.primary)
+                .frame(width: 28, height: 28)
+                .background(ColorInvoColor.primarySoft, in: Circle())
+            Text(text)
+                .font(.body)
+                .foregroundStyle(ColorInvoColor.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var sampleCode: String { model.isValid ? model.previewCode : "/ABC1234" }
 
     private var carrierSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("手機載具")
-                        .colorInvoText(.heading)
-
-                    validationBadge
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("手機載具")
-                        .colorInvoText(.heading)
-
-                    Spacer()
-
-                    validationBadge
+            HStack {
+                Text("手機載具").colorInvoText(.heading)
+                Spacer()
+                if !model.isValid && !model.hasCarrierError {
+                    Text("\(model.carrierSuffix.count) / 7")
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(ColorInvoColor.muted)
+                        .accessibilityIdentifier("carrierProgress")
                 }
             }
-
             HStack(spacing: 0) {
                 Text("/")
                     .colorInvoText(.code)
                     .padding(.leading, 16)
 
                 TextField("ABC1234", text: carrierSuffixBinding)
+                    .accessibilityLabel("手機載具")
+                    .accessibilityIdentifier("carrierCodeField")
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .keyboardType(.asciiCapable)
-                    .submitLabel(.done)
+                    .submitLabel(model.isValid ? .next : .done)
                     .focused($carrierFieldFocused)
                     .colorInvoText(.code)
+                    .tracking(3)
                     .tint(ColorInvoColor.primary)
                     .padding(.leading, 2)
                     .padding(.trailing, 16)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 12)
                     .onSubmit {
                         carrierFieldFocused = false
+                        if model.isValid { panel = .style }
                     }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { carrierFieldFocused = true }
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named("editor"))
+            } action: { carrierFieldBounds = $0 }
             .background {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(ColorInvoColor.surface)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .strokeBorder(
-                                model.isValid ? ColorInvoColor.primary : ColorInvoColor.hairline,
+                                model.hasCarrierError ? ColorInvoColor.warning : carrierFieldFocused ? ColorInvoColor.primary : ColorInvoColor.hairline,
                                 lineWidth: 1
                             )
                     }
             }
+            if model.hasCarrierError {
+                Text("請輸入 7 碼，可用英文字母、數字或符號（+、-、.）。")
+                    .font(.callout).foregroundStyle(ColorInvoColor.warning)
+            }
         }
+        .padding(20)
+        .background(ColorInvoColor.surface, in: RoundedRectangle(cornerRadius: 24))
+        .shadow(color: Color.black.opacity(0.06), radius: 10, y: 4)
     }
 
-    @ViewBuilder
-    private var validationBadge: some View {
-        if let validationText = model.validationText {
-            HeaderStatusLabel(
-                validationText,
-                tone: model.isValid ? .success : .warning
-            )
+    private func sourceTab(_ title: LocalizedStringKey, _ source: PaletteSource) -> some View {
+        let selected = source == paletteSource
+        return Button { paletteSource = source } label: {
+            Text(title).font(.body.weight(.semibold))
+                .foregroundStyle(selected ? ColorInvoColor.text : ColorInvoColor.muted)
+                .frame(minWidth: 44, minHeight: 44)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(selected ? ColorInvoColor.text : .clear).frame(height: 2)
+                }
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var themeSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("自由條色")
-                        .colorInvoText(.heading)
-
-                    scanReadinessStatus
+            HStack(spacing: 20) {
+                sourceTab("精選", .featured)
+                sourceTab("桌布", .wallpaper)
+                if !model.savedPalettes.isEmpty { sourceTab("我的配色", .saved) }
+            }
+            .onChange(of: model.savedPalettes.isEmpty) { _, empty in
+                if empty && paletteSource == .saved { paletteSource = model.hasWallpaperColors ? .wallpaper : .featured }
+            }
+            switch paletteSource {
+            case .featured:
+                paletteGrid(BarcodePalette.featured, source: .featured)
+            case .wallpaper:
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        wallpaperColorSection
+                        wallpaperToggle.fixedSize()
+                    }
+                    VStack {
+                        wallpaperColorSection
+                        wallpaperToggle
+                    }
                 }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("自由條色")
-                        .colorInvoText(.heading)
+                wallpaperPaletteChoices
+            case .saved:
+                paletteGrid(model.savedPalettes, source: .saved)
+            }
+            if model.canResetWallpaperPalette && paletteSource == .wallpaper {
+                Button { model.resetPaletteToWallpaper() } label: {
+                    Label("還原桌布配色", systemImage: "arrow.counterclockwise")
+                        .colorInvoText(.control)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityIdentifier("resetWallpaperPaletteButton")
+            }
+        }
+    }
 
-                    Spacer()
-
-                    scanReadinessStatus
+    private var customColors: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider()
+            if !model.draftPalette.meetsCommercialGuidance {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(LocalizedStringKey(model.draftPalette.standardMessage))
+                        .font(.callout)
+                        .foregroundStyle(ColorInvoColor.warning)
+                    Button("使用黑白配色") { model.useClassicPalette() }
+                        .buttonStyle(EditorLinkStyle())
+                        .accessibilityIdentifier("useClassicPaletteButton")
                 }
             }
-
-            wallpaperColorSection
-            wallpaperPaletteChoices
             paletteFineTuningSection
+        }
+    }
+
+    @ViewBuilder
+    private var wallpaperToggle: some View {
+        if model.wallpaperPreviewImage != nil {
+            Toggle("顯示桌布", isOn: $model.showsWallpaper)
+                .colorInvoText(.control)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { model.showsWallpaper.toggle() }
+                .tint(ColorInvoColor.switchTint)
+            .accessibilityIdentifier("showWallpaper")
         }
     }
 
@@ -182,20 +344,34 @@ struct ContentView: View {
             matching: .images,
             photoLibrary: .shared()
         ) {
-            Label("匯入桌布", systemImage: "photo.on.rectangle")
-                .colorInvoText(.control)
-                .foregroundStyle(ColorInvoColor.primary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(ColorInvoColor.primarySoft)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            HStack(spacing: 12) {
+                if let preview = model.wallpaperPreviewImage {
+                    Image(uiImage: preview.image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 48, height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.title2)
+                        .frame(width: 48, height: 48)
+                }
+                Text(model.wallpaperPreviewImage == nil ? "匯入桌布" : "更換桌布")
+                    .colorInvoText(.control)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(ColorInvoColor.primary)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(ColorInvoColor.surface, in: RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
         .disabled(model.isAnalyzingWallpaper)
         .colorInvoDisabledState(model.isAnalyzingWallpaper)
+        .accessibilityIdentifier("importWallpaperButton")
         .onChange(of: model.wallpaperPickerItem) { _, item in
             model.loadWallpaperPalettes(from: item)
         }
@@ -204,118 +380,106 @@ struct ContentView: View {
     private var wallpaperPaletteChoices: some View {
         VStack(alignment: .leading, spacing: 8) {
             paletteStatus
-            paletteButtonRow(model.wallpaperPalettes)
+            if model.hasWallpaperColors {
+                paletteGrid(model.wallpaperPalettes, source: .wallpaper)
+            }
+        }
+    }
+
+    private func paletteGrid(_ palettes: [BarcodePalette], source: PaletteSource) -> some View {
+        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 3
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+            ForEach(Array(palettes.enumerated()), id: \.offset) { index, palette in
+                let selected = palette.hasSameColors(as: model.draftPalette)
+                let name = source == .saved ? Text(verbatim: palette.name)
+                    : source == .featured ? Text(LocalizedStringKey(palette.name)) : Text("配色 \(index + 1)")
+                Button {
+                    if source == .wallpaper { model.selectPalette(palette) }
+                    else if !selected { model.applySavedPalette(palette) }
+                } label: {
+                    VStack(spacing: 6) {
+                        scaledWidgetArtwork(model.decoration, palette: palette)
+                            .aspectRatio(329 / 155, contentMode: .fit)
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.black.opacity(0.12)))
+                            .padding(4)
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? ColorInvoColor.text : .clear, lineWidth: 2))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                        name.font(.subheadline.weight(.medium))
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    }
+                    .padding(4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(model.isAnalyzingWallpaper)
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityValue(Text(verbatim: "\(palette.backgroundColor.hexString), \(palette.barColor.hexString)"))
+                .accessibilityIdentifier("\(source)PaletteOption.\(index)")
+            }
         }
     }
 
     @ViewBuilder
     private var paletteStatus: some View {
         if model.isAnalyzingWallpaper {
-            Label("正在分析桌布…", systemImage: "sparkles")
-                .colorInvoText(.secondary)
-                .frame(minHeight: 40, alignment: .leading)
-        } else if let wallpaperStatusText = model.wallpaperStatusText {
-            Text(wallpaperStatusText)
-                .colorInvoText(.secondary)
-                .frame(minHeight: 40, alignment: .leading)
-        }
-    }
-
-    private func paletteButtonRow(_ palettes: [BarcodePalette]) -> some View {
-        let isDisabled = !model.hasWallpaperColors || model.isAnalyzingWallpaper
-
-        return HStack(spacing: 12) {
-            Text("桌布配色")
-                .colorInvoText(.secondary)
-
-            Spacer()
-
             HStack(spacing: 8) {
-                ForEach(0..<3, id: \.self) { index in
-                    let palette = palettes.indices.contains(index) ? palettes[index] : nil
-                    let isSelected = index == model.selectedWallpaperPaletteIndex
-
-                    Button {
-                        if let palette {
-                            model.selectPalette(palette)
-                        }
-                    } label: {
-                        PaletteColorDot(
-                            palette: palette,
-                            isSelected: isSelected
-                        )
-                    }
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                    .buttonStyle(.plain)
-                    .disabled(
-                        palette == nil
-                            || isDisabled
-                    )
-                    .colorInvoDisabledState(palette == nil && !isDisabled)
-                    .accessibilityLabel(
-                        palette == nil
-                            ? "條碼配色 \(index + 1)，尚未產生"
-                            : "條碼配色 \(index + 1)"
-                    )
-                    .accessibilityValue(isSelected ? "selected" : "not selected")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .accessibilityIdentifier("wallpaperPaletteOption.\(index)")
-                }
+                ProgressView()
+                Text("正在分析桌布…").colorInvoText(.secondary)
             }
+            .frame(minHeight: 44)
+        } else if let wallpaperStatusText = model.wallpaperStatusText {
+            Text(LocalizedStringKey(wallpaperStatusText))
+                .colorInvoText(.secondary)
+                .frame(minHeight: 44, alignment: .leading)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 8)
-        .frame(maxWidth: .infinity)
-        .frame(height: 44)
-        .background(ColorInvoColor.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(ColorInvoColor.hairline, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-        .colorInvoDisabledState(isDisabled)
     }
 
     private var paletteFineTuningSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                Text("手動微調")
-                    .colorInvoText(.secondary)
-
-                Spacer()
-
-                Button {
-                    model.resetPaletteToWallpaper()
-                } label: {
-                    Label("重設", systemImage: "arrow.counterclockwise")
-                        .colorInvoText(.control)
-                        .foregroundStyle(ColorInvoColor.primary)
-                        .frame(minHeight: 44)
+        VStack(spacing: 8) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Text("自訂顏色").font(.headline)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                if paletteSource == .saved || model.currentSavedPalette == nil {
+                    if model.currentSavedPalette != nil {
+                        Button(role: .destructive) { deletingPalette = true } label: {
+                            Image(systemName: "trash").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("刪除配色")
+                        .accessibilityIdentifier("deletePalette")
+                    }
+                    Button {
+                        paletteName = model.currentSavedPalette?.name ?? ""
+                        namingPalette = true
+                    } label: {
+                        Label(model.currentSavedPalette == nil ? "另存配色" : "重新命名",
+                              systemImage: model.currentSavedPalette == nil ? "bookmark" : "pencil")
+                            .colorInvoText(.control)
+                            .frame(minHeight: 44)
+                    }
+                    .disabled(model.isAnalyzingWallpaper)
+                    .accessibilityIdentifier("savePalette")
                 }
-                .buttonStyle(.plain)
-                .disabled(!model.canResetWallpaperPalette)
-                .colorInvoDisabledState(!model.canResetWallpaperPalette)
-                .accessibilityIdentifier("resetWallpaperPaletteButton")
             }
-
-            customColorSection
-        }
-    }
-
-    private var customColorSection: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    backgroundColorPicker
-                    barColorPicker
+            .alert(model.currentSavedPalette == nil ? "另存配色" : "重新命名", isPresented: $namingPalette) {
+                TextField("配色名稱", text: $paletteName)
+                Button("取消", role: .cancel) {}
+                Button("儲存") {
+                    model.savePalette(named: paletteName)
+                    paletteSource = .saved
                 }
-            } else {
-                HStack(spacing: 8) {
-                    backgroundColorPicker
-                    barColorPicker
-                }
+                .disabled(paletteName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .alert("刪除配色", isPresented: $deletingPalette) {
+                Button("取消", role: .cancel) {}
+                Button("刪除", role: .destructive) { model.deleteCurrentPalette() }
+            } message: { Text(verbatim: model.currentSavedPalette?.name ?? "") }
+            layout {
+                backgroundColorPicker
+                barColorPicker
             }
         }
     }
@@ -350,11 +514,13 @@ struct ContentView: View {
     ) -> some View {
         let identifier = title == "背景" ? "backgroundColorPicker" : "barColorPicker"
 
-        return ColorPicker(title, selection: color, supportsOpacity: false)
+        return ColorPicker(selection: color, supportsOpacity: false) {
+            Text(LocalizedStringKey(title))
+        }
             .colorInvoText(.control)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
+            .frame(minHeight: 52)
             .background(ColorInvoColor.surface)
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay {
@@ -372,226 +538,188 @@ struct ContentView: View {
         )
     }
 
-    private var decorationBinding: Binding<CarrierDecoration> {
-        Binding(
-            get: { model.decoration },
-            set: { model.setDecoration($0) }
-        )
-    }
-
-    private var scanReadinessStatus: some View {
-        HeaderStatusLabel(
-            model.draftPalette.meetsCommercialGuidance ? "適合掃描" : "對比不足",
-            tone: model.draftPalette.meetsCommercialGuidance ? .success : .warning,
-            accessibilityLabel: model.draftPalette.standardMessage
-        )
-    }
-
     private var widgetSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("載具小工具")
-                        .colorInvoText(.heading)
-
-                    widgetSaveStatus
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("載具小工具")
-                        .colorInvoText(.heading)
-
-                    Spacer()
-
-                    widgetSaveStatus
-                }
-            }
-
-            Picker("小工具樣式", selection: decorationBinding) {
-                Text("貓貓").tag(CarrierDecoration.cat)
-                Text("顏料").tag(CarrierDecoration.wave)
-                Text("極簡").tag(CarrierDecoration.none)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(minHeight: 44)
-            .accessibilityLabel("小工具樣式")
-            .accessibilityIdentifier("decorationPicker")
-
-            ZStack {
-                WallpaperPreviewBackground(preview: model.wallpaperPreviewImage)
-
-                CarrierWidgetContentView(
-                    carrierCode: model.previewCode,
-                    palette: model.draftPalette,
-                    dominantColors: model.wallpaperDominantColors,
-                    waveColor: model.selectedWaveColor,
-                    showsWave: model.decoration.showsWave,
-                    showsBarcodeValue: model.showsBarcodeValue,
-                    showsCat: model.decoration.showsCat,
-                    emptyStateText: "輸入載具即可預覽"
-                )
-                .aspectRatio(329 / 155, contentMode: .fit)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .shadow(color: .black.opacity(0.16), radius: 12, x: 0, y: 8)
-                .padding(16)
-            }
-            .frame(height: 220)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(.black.opacity(0.10), lineWidth: 1)
+            ForEach([CarrierDecoration.cat, .wave, .none], id: \.self) { decoration in
+                styleCard(decoration)
             }
 
             Toggle(isOn: showsBarcodeValueBinding) {
-                Text("顯示載具文字")
+                Text("顯示載具號碼")
                     .colorInvoText(.control)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 52)
-            .background(ColorInvoColor.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(ColorInvoColor.hairline, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
+            .contentShape(Rectangle())
+            .onTapGesture { model.setShowsBarcodeValue(!model.showsBarcodeValue) }
+            .tint(ColorInvoColor.switchTint)
             .accessibilityIdentifier("showsBarcodeValueToggle")
         }
     }
 
-    private var widgetSaveStatus: some View {
-        HeaderStatusLabel(
-            model.widgetStatusText,
-            tone: model.isSavingSettings ? .neutral : .success,
-            systemImage: model.isSavingSettings ? "arrow.triangle.2.circlepath" : nil
-        )
-    }
-}
-
-private enum HeaderStatusTone {
-    case success
-    case warning
-    case neutral
-
-    var color: Color {
-        switch self {
-        case .success:
-            ColorInvoColor.success
-        case .warning:
-            ColorInvoColor.warning
-        case .neutral:
-            ColorInvoColor.muted
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .success:
-            "checkmark.circle.fill"
-        case .warning:
-            "exclamationmark.triangle.fill"
-        case .neutral:
-            "clock"
-        }
-    }
-}
-
-private struct HeaderStatusLabel: View {
-    let text: String
-    let tone: HeaderStatusTone
-    let systemImage: String
-    let accessibilityText: String
-
-    init(
-        _ text: String,
-        tone: HeaderStatusTone,
-        systemImage: String? = nil,
-        accessibilityLabel: String? = nil
-    ) {
-        self.text = text
-        self.tone = tone
-        self.systemImage = systemImage ?? tone.systemImage
-        accessibilityText = accessibilityLabel ?? text
-    }
-
-    var body: some View {
-        Label {
-            Text(text)
-                .colorInvoText(.secondary)
-                .foregroundStyle(tone.color)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: systemImage)
-                .font(.callout)
-                .foregroundStyle(tone.color)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityText)
-    }
-}
-
-private struct PaletteColorDot: View {
-    let palette: BarcodePalette?
-    let isSelected: Bool
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(isSelected ? ColorInvoColor.primarySoft : ColorInvoColor.surface)
-                .frame(width: 40, height: 40)
-
-            ZStack {
-                Circle()
-                    .fill(palette?.backgroundColor.color ?? ColorInvoColor.surface)
-
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(palette?.barColor.color ?? ColorInvoColor.primarySoft)
-
-                    Color.clear
+    private func styleCard(_ decoration: CarrierDecoration) -> some View {
+        let isSelected = model.decoration == decoration
+        return Button { model.setDecoration(decoration) } label: {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 12) {
+                        styleThumbnail(decoration)
+                            .aspectRatio(329 / 155, contentMode: .fit)
+                        styleCardLabel(decoration)
+                    }
+                } else {
+                    HStack(spacing: 16) {
+                        styleCardLabel(decoration)
+                        styleThumbnail(decoration)
+                            .frame(width: 144, height: 68)
+                    }
                 }
             }
-            .frame(width: 28, height: 28)
-            .clipShape(Circle())
-            .overlay {
-                Circle()
-                    .strokeBorder(ColorInvoColor.hairline, lineWidth: 1)
-                    .allowsHitTesting(false)
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .leading) {
+                Rectangle().fill(isSelected ? ColorInvoColor.text : .clear)
+                    .frame(width: 4).padding(.vertical, 12)
             }
-            .overlay {
-                Circle()
-                    .strokeBorder(
-                        isSelected ? ColorInvoColor.primary : .clear,
-                        lineWidth: 4
-                    )
-                    .allowsHitTesting(false)
-            }
+            .overlay(alignment: .bottom) { ColorInvoColor.hairline.frame(height: 1) }
+            .contentShape(Rectangle())
         }
-        .overlay(alignment: .topTrailing) {
-            if isSelected {
-                SelectionCheckmark()
-            }
+        .buttonStyle(.plain)
+        .accessibilityLabel(decoration.title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("decorationOption.\(decoration.rawValue)")
+    }
+
+    private func styleCardLabel(_ decoration: CarrierDecoration) -> some View {
+        Text(decoration.title).colorInvoText(.heading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func styleThumbnail(_ decoration: CarrierDecoration) -> some View {
+        scaledWidgetArtwork(decoration)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(.black.opacity(0.10), lineWidth: 1)
         }
-        .frame(width: 44, height: 44)
-        .contentShape(Rectangle())
+        .accessibilityHidden(true)
+    }
+
+    private func widgetPreview(height: CGFloat) -> some View {
+        scaledWidgetArtwork(model.decoration)
+            .accessibilityIdentifier("carrierPreview")
+            .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
+            .padding(height < 128 ? 8 : 20)
+            .frame(height: height)
+            .background { WallpaperPreviewBackground(preview: model.showsWallpaper ? model.wallpaperPreviewImage : nil) }
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .allowsHitTesting(false)
+    }
+
+    private func scaledWidgetArtwork(_ decoration: CarrierDecoration, palette: BarcodePalette? = nil) -> some View {
+        GeometryReader { geometry in
+            let scale = min(geometry.size.width / 329, geometry.size.height / 155)
+            CarrierWidgetContentView(
+                carrierCode: sampleCode,
+                palette: palette ?? model.draftPalette,
+                dominantColors: model.wallpaperDominantColors,
+                waveColor: model.waveColor(for: palette),
+                showsWave: decoration.showsWave,
+                showsBarcodeValue: model.showsBarcodeValue,
+                showsCat: decoration.showsCat,
+                emptyStateText: "輸入載具即可預覽"
+            )
+            .frame(width: 329, height: 155)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: 329 * scale, height: 155 * scale, alignment: .topLeading)
+            .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("手機條碼 \(model.previewCode)"))
+    }
+
+    @ViewBuilder
+    private var widgetActions: some View {
+        if model.hasEdits {
+            Button {
+                model.revert()
+                if !model.isValid { panel = .carrier }
+            } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("還原修改")
+            .accessibilityIdentifier("revertWidget")
+            .disabled(model.isAnalyzingWallpaper)
+
+        }
+        if model.canCreateSettings {
+            Button("套用") { model.applyToWidget() }
+                .buttonStyle(ApplyButtonStyle())
+                .disabled(model.isAnalyzingWallpaper)
+                .accessibilityIdentifier("applyWidget")
+        } else if !model.isValid && panel != .carrier {
+            Button("輸入載具") { panel = .carrier }
+        } else if model.isValid && panel != .colors {
+            Button("調整配色") { panel = .colors }
+        }
+    }
+
+}
+
+private struct ApplyButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fill = enabled ? ColorInvoColor.primary : ColorInvoColor.board
+        let label = enabled ? ColorInvoColor.background : ColorInvoColor.muted
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(label)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 36)
+            .background(fill, in: Capsule())
+            .overlay {
+                if enabled && configuration.isPressed {
+                    Capsule().fill(label.opacity(0.12))
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
     }
 }
 
-private struct SelectionCheckmark: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(ColorInvoColor.primary)
+private struct EditorLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(ColorInvoColor.primary)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
 
-            Image(systemName: "checkmark")
-                .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(.white)
+private enum Panel: String, CaseIterable {
+    case carrier, style, colors
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .carrier: "載具"
+        case .style: "樣式"
+        case .colors: "配色"
         }
-        .frame(width: 16, height: 16)
-        .accessibilityHidden(true)
+    }
+}
+
+private extension CarrierDecoration {
+    var title: LocalizedStringKey {
+        switch self {
+        case .cat: "貓貓"
+        case .wave: "顏料"
+        case .none: "極簡"
+        }
     }
 }
 
@@ -599,18 +727,31 @@ private struct WallpaperPreviewBackground: View {
     let preview: WallpaperPreviewImage?
 
     var body: some View {
-        ZStack {
-            if let preview {
-                Image(uiImage: preview.image)
-                    .resizable()
-                    .scaledToFill()
-
-                Color.white.opacity(0.52)
-            } else {
-                ColorInvoColor.primarySoft
+        // Paint within the preview bounds. A scaled-to-fill portrait image can
+        // otherwise enlarge the accessibility frame over adjacent controls.
+        Canvas { context, size in
+            let bounds = CGRect(origin: .zero, size: size)
+            guard let image = preview?.image, image.size.width > 0, image.size.height > 0 else {
+                context.fill(Path(bounds), with: .color(ColorInvoColor.board))
+                var dots = Path()
+                for y in stride(from: CGFloat(8), to: size.height, by: 16) {
+                    for x in stride(from: CGFloat(8), to: size.width, by: 16) {
+                        dots.addEllipse(in: CGRect(x: x, y: y, width: 2, height: 2))
+                    }
+                }
+                context.fill(dots, with: .color(ColorInvoColor.text.opacity(0.13)))
+                return
             }
+            let scale = max(size.width / image.size.width, size.height / image.size.height)
+            let width = image.size.width * scale
+            let height = image.size.height * scale
+            // Show the top widget row on portrait wallpapers. Keep landscape art centered.
+            let verticalAnchor: CGFloat = image.size.height > image.size.width ? 0.1 : 0.5
+            context.draw(Image(uiImage: image), in: CGRect(
+                x: (size.width - width) / 2, y: (size.height - height) * verticalAnchor,
+                width: width, height: height
+            ))
         }
-        .clipped()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -630,7 +771,7 @@ private struct ColorInvoTextStyleModifier: ViewModifier {
         switch style {
         case .heading:
             content
-                .font(.headline)
+                .font(.system(.headline, design: .rounded, weight: .bold))
                 .foregroundStyle(ColorInvoColor.text)
         case .control:
             content
@@ -642,7 +783,7 @@ private struct ColorInvoTextStyleModifier: ViewModifier {
                 .foregroundStyle(ColorInvoColor.muted)
         case .code:
             content
-                .font(.system(.body, design: .monospaced, weight: .semibold))
+                .font(.system(.title2, design: .monospaced, weight: .bold))
                 .foregroundStyle(ColorInvoColor.text)
         }
     }
@@ -663,16 +804,24 @@ private enum ColorInvoControlState {
 }
 
 private enum ColorInvoColor {
-    static let primary = Color(red: 0 / 255, green: 126 / 255, blue: 168 / 255)
-    static let attention = Color(red: 180 / 255, green: 98 / 255, blue: 20 / 255)
-    static let background = Color.white
-    static let surface = Color.white
-    static let primarySoft = Color(red: 234 / 255, green: 248 / 255, blue: 255 / 255)
-    static let hairline = Color(red: 216 / 255, green: 230 / 255, blue: 238 / 255)
-    static let text = Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255)
-    static let muted = Color(red: 82 / 255, green: 96 / 255, blue: 106 / 255)
-    static let success = primary
-    static let warning = attention
+    private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(uiColor: UIColor { traits in
+            let rgb = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+    }
+
+    static let text = adaptive(0x1F1F29, 0xFAF9F6)
+    static let primary = text
+    static let background = adaptive(0xFAFAFA, 0x141417)
+    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let board = adaptive(0xEDEDEF, 0x333338)
+    static let primarySoft = adaptive(0xECECEF, 0x303034)
+    static let hairline = adaptive(0xD9D9DE, 0x515156)
+    static let muted = adaptive(0x5C5C63, 0xBDBDC5)
+    static let switchTint = adaptive(0x1F1F29, 0x087F64)
+    static let warning = adaptive(0xB04014, 0xFFAA83)
 }
 
 #Preview {

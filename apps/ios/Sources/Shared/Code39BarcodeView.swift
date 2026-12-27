@@ -64,13 +64,35 @@ struct CarrierBarcodePanel: View {
 
     var body: some View {
         Group {
-            if showsWave || showsValue {
+            if !showsCat && !showsWave {
+                minimalPanel
+            } else if showsWave || showsValue {
                 decoratedPanel
             } else {
                 plainPanel
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var minimalPanel: some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height
+            VStack(spacing: height * 0.05) {
+                // The encoder already includes the horizontal quiet zones.
+                barcodeArtwork
+                if showsValue {
+                    Text(verbatim: value)
+                        .font(.system(size: height * 0.11, weight: .medium, design: .monospaced))
+                        .tracking(height * 0.018)
+                        .foregroundStyle(palette.barColor.color)
+                        .frame(height: height * 0.14)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.vertical, height * 0.12)
+        }
+        .background(palette.backgroundColor.color)
     }
 
     private var plainPanel: some View {

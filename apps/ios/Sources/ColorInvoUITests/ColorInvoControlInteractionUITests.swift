@@ -12,21 +12,66 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         app = nil
     }
 
+    func testSavedPaletteAndWallpaperVisibilitySurviveRelaunch() {
+        launchShowcaseApp()
+        perform(.palette(1))
+        let background = control("backgroundColorPicker")
+        let anchor = background.frame.minY
+        app.buttons["精選"].tap()
+        XCTAssertEqual(background.frame.minY, anchor, accuracy: 1)
+        app.buttons["桌布"].tap()
+        let toggle = app.switches["showWallpaper"]
+        let initial = toggle.value as? String
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertNotEqual(toggle.value as? String, initial)
+        let save = app.buttons["savePalette"]
+        XCTAssertFalse(app.buttons["deletePalette"].exists)
+        if !save.exists {
+            app.buttons["我的配色"].tap()
+            app.buttons["deletePalette"].tap()
+            app.alerts.buttons["刪除"].tap()
+            app.buttons["桌布"].tap()
+        }
+        save.tap()
+        app.alerts.textFields.firstMatch.typeText("Ocean")
+        app.alerts.buttons["儲存"].tap()
+        save.tap()
+        app.alerts.textFields.firstMatch.typeText(" 2")
+        app.alerts.buttons["儲存"].tap()
+        launchShowcaseApp()
+        perform(.palette(0))
+        XCTAssertNotEqual(app.switches["showWallpaper"].value as? String, initial)
+        let restored = app.switches["showWallpaper"]
+        restored.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(restored.value as? String, initial)
+        app.buttons["我的配色"].tap()
+        XCTAssertEqual(background.frame.minY, anchor, accuracy: 1)
+        let saved = app.buttons["savedPaletteOption.0"]
+        scrollToHittable(saved)
+        XCTAssertEqual(saved.label, "Ocean 2")
+        saved.tap()
+        app.buttons["桌布"].tap()
+        XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].waitForSelection(timeout: 3))
+        XCTAssertFalse(app.buttons["deletePalette"].exists)
+        app.buttons["我的配色"].tap()
+        scrollToHittable(app.buttons["savePalette"])
+        app.buttons["deletePalette"].tap()
+        app.alerts.buttons["刪除"].tap()
+        app.buttons["桌布"].tap()
+        XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].isSelected)
+    }
+
     func testWallpaperPaletteControlsStayInteractiveAcrossStyles() {
         launchShowcaseApp()
 
         for style in ["貓貓", "顏料", "極簡"] {
             selectDecoration(style)
-            XCTAssertTrue(
-                app.buttons["wallpaperPaletteOption.0"].isEnabled,
-                "wallpaper palettes should be enabled for \(style)"
-            )
 
             for index in [1, 2, 0] {
                 perform(.palette(index))
             }
 
-            assertColorPickerFrames()
+            assertCoreControlsHittable()
         }
     }
 
@@ -49,46 +94,182 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         }
     }
 
+    func testWallpaperPaletteControlsStayAvailableForEveryStyle() {
+        launchShowcaseApp()
+
+        openColors()
+        let paletteButton = app.buttons["wallpaperPaletteOption.0"]
+        XCTAssertTrue(
+            paletteButton.waitForExistence(timeout: 3),
+            "wallpaper palettes should exist"
+        )
+        XCTAssertTrue(paletteButton.isEnabled, "wallpaper palettes should be enabled for cat")
+
+        selectDecoration("顏料")
+        openColors()
+        XCTAssertTrue(paletteButton.isEnabled, "wallpaper palettes should be enabled for paint")
+
+        selectDecoration("極簡")
+        openColors()
+        XCTAssertTrue(paletteButton.isEnabled, "wallpaper palettes should be enabled for minimal")
+    }
+
+    func testWidgetChangesRequireApplyAndCanBeReverted() {
+        launchShowcaseApp()
+        let apply = app.buttons["applyWidget"]
+        XCTAssertFalse(apply.exists)
+        selectDecoration("極簡")
+        app.buttons["revertWidget"].tap()
+        XCTAssertTrue(app.buttons["decorationOption.cat"].isSelected)
+        XCTAssertFalse(apply.exists)
+        selectDecoration("極簡")
+        apply.tap()
+        XCTAssertTrue(apply.waitForNonExistence(timeout: 3))
+        selectDecoration("貓貓")
+        app.buttons["revertWidget"].tap()
+        XCTAssertTrue(app.buttons["decorationOption.none"].isSelected)
+    }
+
+    func testCarrierKeyboardDismissalPreservesDraft() {
+        launchShowcaseApp()
+        app.segmentedControls.buttons["載具"].tap()
+        let field = app.textFields["carrierCodeField"]
+        let hide = app.buttons["dismissCarrierKeyboard"]
+        let preview = control("carrierPreview")
+        let before = preview.frame
+        field.tap()
+        XCTAssertTrue(hide.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertLessThanOrEqual(field.frame.maxY, hide.frame.minY)
+        if app.frame.height >= 810 {
+            XCTAssertEqual(preview.frame.minY, before.minY, accuracy: 1)
+            XCTAssertEqual(preview.frame.height, before.height, accuracy: 1)
+        }
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        XCTAssertEqual(field.value as? String, "AB1")
+        app.staticTexts["carrierProgress"].tap()
+        XCTAssertTrue(hide.waitForNonExistence(timeout: 3))
+        field.tap()
+        hide.tap()
+        XCTAssertTrue(hide.waitForNonExistence(timeout: 3))
+        field.tap()
+        field.typeText("\n")
+        XCTAssertTrue(hide.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(field.value as? String, "AB1")
+        XCTAssertTrue(app.segmentedControls.buttons["樣式"].waitForExistence(timeout: 3))
+        app.segmentedControls.buttons["樣式"].tap()
+        XCTAssertFalse(hide.exists)
+        app.segmentedControls.buttons["載具"].tap()
+        XCTAssertEqual(field.value as? String, "AB1")
+    }
+
+    func testSetupRequiresValidCarrierAndPreservesChoicesWhenGoingBack() {
+        launchShowcaseApp()
+        app.segmentedControls.buttons["載具"].tap()
+        let field = app.textFields["carrierCodeField"]
+        let help = app.buttons["widgetHelp"]
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        XCTAssertFalse(control("carrierPreview").exists)
+        field.typeText("ABC")
+        XCTAssertTrue(app.staticTexts["carrierProgress"].exists)
+        XCTAssertFalse(control("carrierPreview").exists)
+        field.typeText("1234")
+        let preview = control("carrierPreview")
+        XCTAssertTrue(preview.exists)
+        XCTAssertLessThanOrEqual(preview.frame.maxY, field.frame.minY)
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertLessThanOrEqual(field.frame.maxY, app.buttons["dismissCarrierKeyboard"].frame.minY)
+        field.typeText("\n")
+        XCTAssertTrue(app.segmentedControls.buttons["樣式"].waitForExistence(timeout: 3))
+        XCTAssertFalse(field.exists)
+
+        selectDecoration("極簡")
+        openColors()
+        perform(.palette(1))
+        help.tap()
+        XCTAssertTrue(app.staticTexts["加入主畫面"].waitForExistence(timeout: 3))
+        app.buttons["closeGuide"].tap()
+        XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].isSelected)
+        app.segmentedControls.buttons["樣式"].tap()
+        XCTAssertTrue(app.buttons["decorationOption.none"].isSelected)
+        app.segmentedControls.buttons["載具"].tap()
+        XCTAssertEqual(field.value as? String, "ABC1234")
+    }
+
+    func testStyleCardsAreVisibleAndTextToggleKeepsSelectedStyle() {
+        launchShowcaseApp()
+        for style in ["cat", "wave", "none"] {
+            let card = app.buttons["decorationOption.\(style)"]
+            XCTAssertTrue(card.exists)
+            XCTAssertTrue(card.isHittable)
+            XCTAssertGreaterThanOrEqual(card.frame.height, 80)
+        }
+        selectDecoration("顏料")
+        let toggle = app.switches["showsBarcodeValueToggle"]
+        let originalValue = toggle.value as? String
+        toggle.tap()
+        XCTAssertNotEqual(toggle.value as? String, originalValue, "The whole text-display row should toggle")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, originalValue, "Tapping the native switch should toggle exactly once")
+        XCTAssertTrue(app.buttons["decorationOption.wave"].isSelected)
+        openColors()
+        XCTAssertTrue(control("backgroundColorPicker").exists)
+        app.buttons["widgetHelp"].tap()
+        app.buttons["closeGuide"].tap()
+        app.segmentedControls.buttons["樣式"].tap()
+        XCTAssertTrue(app.buttons["decorationOption.wave"].exists, "Edit style should return directly to the style choices")
+    }
+
     private func launchShowcaseApp() {
         app?.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--showcase-data"]
+        app.launchArguments = ["--showcase-data", "-AppleLanguages", "(zh-Hant)"]
         app.launchEnvironment["COLORINVO_SHOWCASE_DATA"] = "1"
         app.launch()
 
         XCTAssertTrue(
-            app.buttons["wallpaperPaletteOption.0"].waitForExistence(timeout: 8),
-            "Showcase wallpaper palette options should load"
+            app.buttons["decorationOption.cat"].waitForExistence(timeout: 8),
+            "A saved widget should open in Style"
         )
     }
 
     private func perform(_ operation: ControlOperation) {
+        openColors()
         switch operation {
         case .palette:
             let button = app.buttons[operation.identifier]
-            XCTAssertTrue(button.exists || button.waitForExistence(timeout: 3), "\(operation.identifier) should exist")
+            XCTAssertTrue(button.waitForExistence(timeout: 3), "\(operation.identifier) should exist")
             scrollToHittable(button)
             XCTAssertTrue(button.isHittable, "\(operation.identifier) should be hittable")
             button.tap()
             XCTAssertTrue(
-                button.waitForValue("selected", timeout: 3),
+                button.waitForSelection(timeout: 3),
                 "\(operation.identifier) should become selected"
             )
         }
     }
 
-    private func selectDecoration(_ label: String) {
-        let picker = app.segmentedControls["decorationPicker"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 3), "decoration picker should exist")
-
-        let button = picker.buttons[label]
-        XCTAssertTrue(button.exists || button.waitForExistence(timeout: 3), "\(label) decoration should exist")
-        scrollToHittable(button)
-        XCTAssertTrue(button.isHittable, "\(label) decoration should be hittable")
-        button.tap()
+    private func openColors() {
+        if !app.buttons["wallpaperPaletteOption.0"].exists {
+            app.segmentedControls.buttons["配色"].tap()
+        }
     }
 
-    private func assertColorPickerFrames(
+    private func selectDecoration(_ label: String) {
+        if !app.buttons["decorationOption.cat"].exists {
+            app.segmentedControls.buttons["樣式"].tap()
+        }
+        let style = ["貓貓": "cat", "顏料": "wave", "極簡": "none"][label]!
+        let button = app.buttons["decorationOption.\(style)"]
+        XCTAssertTrue(button.waitForExistence(timeout: 3), "\(label) style card should exist")
+        scrollToHittable(button)
+        XCTAssertTrue(button.isHittable, "The entire \(label) card should be hittable")
+        button.tap()
+        XCTAssertTrue(button.waitForSelection(timeout: 3))
+    }
+
+    private func assertCoreControlsHittable(
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
@@ -112,8 +293,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
     }
 
     private func scrollToHittable(_ element: XCUIElement) {
-        for _ in 0..<4 {
-            if element.isHittable { return }
+        for _ in 0..<4 where !element.isHittable {
             if element.frame.midY < app.frame.midY {
                 app.swipeDown()
             } else {
@@ -139,15 +319,13 @@ private extension XCUIElement {
         frame.width >= 40 && frame.height >= 40
     }
 
-    func waitForValue(_ expectedValue: String, timeout: TimeInterval) -> Bool {
-        if value as? String == expectedValue { return true }
-
+    func waitForSelection(timeout: TimeInterval) -> Bool {
         let predicate = NSPredicate { element, _ in
             guard let element = element as? XCUIElement else {
                 return false
             }
 
-            return element.value as? String == expectedValue
+            return element.isSelected
         }
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
 
