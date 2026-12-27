@@ -1,6 +1,9 @@
 Changes since 0.2.0 (d6ecb3352d4cc6e7028ab08e007f9d1fdc801cd4)
 
-- feat(ios): separate barcode, style and color editing with recoverable drafts
+- feat(ios): separate carrier, style and palette editing (#24)
+- feat(store): show the finished widget, wallpaper colors and styles (#25)
+- feat(web): preview widget colors and explain barcode contrast (#23)
+- feat(release): validate and sync reviewed App Store draft listings (#22)
 - fix(ios): generate the Xcode project from the repository root (#20)
 - refactor: remove unused mobile, web and release code (#18)
 - test: trim redundant mobile checks and avoid a separate iOS build (#17)
