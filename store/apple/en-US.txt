@@ -1,1 +1,9 @@
-Keep your Taiwan mobile invoice carrier barcode on your Home Screen. Choose a wallpaper to create a matching color palette, add an optional decoration and display the barcode in a widget for easy scanning.
+A barcode at checkout. A touch of style on your Home Screen.
+
+Turn your Taiwan e-invoice barcode into an iPhone widget. Choose a wallpaper and try three color pairs drawn from the photo.
+
+- Let a cat tug at the bars, turn them into a paintbrush, or keep the lines straight.
+- Pick the bar and background colors yourself and save your favorite combinations by name.
+- Preview the result on your wallpaper. Your widget keeps its current look until you tap Apply.
+
+ColorInvo samples the photo on your device and checks the contrast between the bars and their background.
