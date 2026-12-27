@@ -1,378 +1,71 @@
 #!/usr/bin/env swift
-
 import AppKit
-import Foundation
 
-private enum Artwork {
-    static let panelWidth = 1_320
-    static let height = 2_868
-    static let panelCount = 3
-    static let width = panelWidth * panelCount
-    static let horizontalScale = CGFloat(panelWidth) / 1_284
-    static let verticalScale = CGFloat(height) / 2_778
-    static let horizontalPadding = x(96)
-    static let verticalPadding = y(96)
+// Captures are native, light appearance, iPhone 17 Pro Max. Keep the widget intact.
+let input = URL(fileURLWithPath: CommandLine.arguments[1])
+let output = URL(fileURLWithPath: CommandLine.arguments[2])
+try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
-    static let background = NSColor(calibratedRed: 0.992, green: 0.996, blue: 1, alpha: 1)
-    static let ink = NSColor(calibratedRed: 0.035, green: 0.102, blue: 0.180, alpha: 1)
-    static let muted = NSColor(calibratedRed: 0.220, green: 0.275, blue: 0.330, alpha: 1)
-    static let logoBlueText = NSColor(calibratedRed: 0.020, green: 0.470, blue: 0.650, alpha: 1)
-    static let logoYellowText = NSColor(calibratedRed: 0.640, green: 0.410, blue: 0.000, alpha: 1)
-
-    static func x(_ value: CGFloat) -> CGFloat {
-        value * horizontalScale
+func load(_ name: String) -> CGImage {
+    guard let image = NSImage(contentsOf: input.appendingPathComponent(name))?
+        .cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+        fatalError("Missing capture \(name). See design-qa.md.")
     }
-
-    static func y(_ value: CGFloat) -> CGFloat {
-        value * verticalScale
-    }
+    return image
 }
 
-private struct Arguments {
-    let catCapture: String
-    let waveCapture: String
-    let outputDirectory: String
-
-    init() throws {
-        let values = Array(CommandLine.arguments.dropFirst())
-        var parsed: [String: String] = [:]
-        var index = 0
-
-        while index < values.count {
-            let key = values[index]
-            guard key.hasPrefix("--"), values.indices.contains(index + 1) else {
-                throw ComposerError.invalidArguments
-            }
-            parsed[key] = values[index + 1]
-            index += 2
-        }
-
-        guard
-            let catCapture = parsed["--cat"],
-            let waveCapture = parsed["--wave"],
-            let outputDirectory = parsed["--output-dir"]
-        else {
-            throw ComposerError.invalidArguments
-        }
-
-        self.catCapture = catCapture
-        self.waveCapture = waveCapture
-        self.outputDirectory = outputDirectory
-    }
+let photo = load("wallpaper.jpg")
+let styles = load("look.png")
+let colors = load("wall.png")
+for capture in [styles, colors] {
+    precondition(capture.width == 1320 && capture.height == 2868)
 }
 
-private enum ComposerError: LocalizedError {
-    case invalidArguments
-    case missingImage(String)
-    case imageEncodingFailed
-
-    var errorDescription: String? {
-        switch self {
-        case .invalidArguments:
-            "Usage: ios-compose-app-store-screenshots.swift --cat <png> --wave <png> --output-dir <directory>"
-        case let .missingImage(path):
-            "Could not load image: \(path)"
-        case .imageEncodingFailed:
-            "Could not encode App Store screenshot PNG."
-        }
+let panels = [
+    ("01-widget", "結帳時是載具", "平常是裝飾", NSColor(srgbRed: 0.90, green: 0.94, blue: 0.93, alpha: 1)),
+    ("02-wallpaper", "一張桌布", "三組配色", NSColor(srgbRed: 0.94, green: 0.93, blue: 0.89, alpha: 1)),
+    ("03-styles", "同一組配色", "換個樣式", NSColor(srgbRed: 0.87, green: 0.92, blue: 0.96, alpha: 1)),
+]
+for (index, panel) in panels.enumerated() {
+    let context = CGContext(data: nil, width: 1284, height: 2778, bitsPerComponent: 8,
+                            bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+    context.interpolationQuality = .high
+    context.setFillColor(panel.3.cgColor)
+    context.fill(CGRect(x: 0, y: 0, width: 1284, height: 2778))
+    let ink = NSColor(srgbRed: 0.10, green: 0.19, blue: 0.21, alpha: 1)
+    func headline(_ line: String, at y: CGFloat) {
+        let text = NSAttributedString(string: line, attributes: [
+            .font: NSFont.systemFont(ofSize: 132, weight: .bold), .foregroundColor: ink,
+        ])
+        text.draw(at: CGPoint(x: (1284 - text.size().width) / 2, y: y))
     }
-}
-
-private struct Composer {
-    let catCapture: NSImage
-    let waveCapture: NSImage
-
-    init(arguments: Arguments) throws {
-        catCapture = try Self.loadImage(arguments.catCapture)
-        waveCapture = try Self.loadImage(arguments.waveCapture)
+    headline(panel.1, at: 2500)
+    headline(panel.2, at: 2336)
+    func rounded(_ image: CGImage, _ rect: CGRect, radius: CGFloat) {
+        let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        context.saveGState()
+        context.setShadow(offset: CGSize(width: 0, height: -16), blur: 48, color: ink.withAlphaComponent(0.24).cgColor)
+        context.addPath(path)
+        context.setFillColor(ink.cgColor)
+        context.fillPath()
+        context.restoreGState()
+        context.saveGState()
+        context.addPath(path)
+        context.clip()
+        context.draw(image, in: rect)
+        context.restoreGState()
     }
-
-    func render(to outputDirectory: String) throws {
-        guard let representation = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: Artwork.width,
-            pixelsHigh: Artwork.height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: Artwork.width * 4,
-            bitsPerPixel: 32
-        ), let graphics = NSGraphicsContext(bitmapImageRep: representation) else {
-            throw ComposerError.imageEncodingFailed
-        }
-
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = graphics
-        graphics.imageInterpolation = .high
-        graphics.shouldAntialias = true
-
-        Artwork.background.setFill()
-        NSBezierPath(rect: NSRect(x: 0, y: 0, width: Artwork.width, height: Artwork.height)).fill()
-
-        drawMessages()
-
-        let widgetWidth = Artwork.x(2_376)
-        let widgetHeight = Artwork.y(1_120)
-        drawWidget(
-            image: waveCapture,
-            destinationFromTop: CGRect(
-                x: Artwork.horizontalPadding,
-                y: Artwork.verticalPadding,
-                width: widgetWidth,
-                height: widgetHeight
-            )
-        )
-        drawWidget(
-            image: catCapture,
-            destinationFromTop: CGRect(
-                x: CGFloat(Artwork.width) - Artwork.horizontalPadding - widgetWidth,
-                y: CGFloat(Artwork.height) - Artwork.verticalPadding - widgetHeight,
-                width: widgetWidth,
-                height: widgetHeight
-            )
-        )
-
-        NSGraphicsContext.restoreGraphicsState()
-
-        let outputURL = URL(fileURLWithPath: outputDirectory, isDirectory: true)
-        try FileManager.default.createDirectory(
-            at: outputURL,
-            withIntermediateDirectories: true
-        )
-
-        let names = [
-            "colorinvo-iphone-6-9-01-wallpaper-palette.png",
-            "colorinvo-iphone-6-9-02-decorations.png",
-            "colorinvo-iphone-6-9-03-scanner-widget.png",
-        ]
-
-        for panel in 0..<Artwork.panelCount {
-            guard let croppedImage = representation.cgImage?.cropping(
-                to: CGRect(
-                    x: panel * Artwork.panelWidth,
-                    y: 0,
-                    width: Artwork.panelWidth,
-                    height: Artwork.height
-                )
-            ), let panelImage = opaqueImage(from: croppedImage) else {
-                throw ComposerError.imageEncodingFailed
-            }
-
-            let panelRepresentation = NSBitmapImageRep(cgImage: panelImage)
-            guard let pngData = panelRepresentation.representation(
-                using: .png,
-                properties: [.compressionFactor: 0.92]
-            ) else {
-                throw ComposerError.imageEncodingFailed
-            }
-            try pngData.write(to: outputURL.appendingPathComponent(names[panel]))
-        }
+    if index == 0 {
+        let width = 2224 * CGFloat(photo.width) / CGFloat(photo.height)
+        context.draw(photo, in: CGRect(x: (1284 - width) / 2, y: 0, width: width, height: 2224))
+        let widget = styles.cropping(to: CGRect(x: 176, y: 402, width: 968, height: 456))!
+        rounded(widget, CGRect(x: 72, y: 1512, width: 1140, height: 537), radius: 60)
+    } else {
+        let height = 1024 * CGFloat(styles.height) / CGFloat(styles.width)
+        rounded(index == 1 ? colors : styles, CGRect(x: 130, y: 48, width: 1024, height: height), radius: 128)
     }
-
-    private func drawMessages() {
-        let messages = [
-            (
-                panelIndex: 2,
-                title: "提取桌布配色",
-                subtitle: "載具小工具不再破壞桌布氛圍",
-                titleTop: Artwork.y(96),
-                subtitleTop: Artwork.y(280),
-                alignment: NSTextAlignment.right,
-                titleAccents: [("桌布配色", Artwork.logoYellowText)],
-                subtitleAccents: [("不再破壞桌布氛圍", Artwork.logoBlueText)]
-            ),
-            (
-                panelIndex: 0,
-                title: "選擇額外裝飾",
-                subtitle: "別擔心，貓貓會保留安全可掃範圍",
-                titleTop: Artwork.y(2_376),
-                subtitleTop: Artwork.y(2_576),
-                alignment: NSTextAlignment.left,
-                titleAccents: [("額外裝飾", Artwork.logoYellowText)],
-                subtitleAccents: [("安全可掃", Artwork.logoBlueText)]
-            ),
-        ]
-
-        for message in messages {
-            let panelX = CGFloat(message.panelIndex * Artwork.panelWidth) + Artwork.horizontalPadding
-            let textWidth = CGFloat(Artwork.panelWidth) - Artwork.horizontalPadding * 2
-            let targetLineWidth = textWidth * 0.85
-            let titleFont = fontFitting(
-                message.title,
-                targetWidth: targetLineWidth,
-                weight: .black,
-                minimumSize: Artwork.x(112),
-                maximumSize: Artwork.x(164)
-            )
-            let subtitleFont = fontFitting(
-                message.subtitle,
-                targetWidth: targetLineWidth,
-                weight: .bold,
-                minimumSize: Artwork.x(52),
-                maximumSize: Artwork.x(76)
-            )
-            drawStyledText(
-                message.title,
-                topRect: CGRect(x: panelX, y: message.titleTop, width: textWidth, height: Artwork.y(200)),
-                font: titleFont,
-                color: Artwork.ink,
-                accents: message.titleAccents,
-                alignment: message.alignment
-            )
-            drawStyledText(
-                message.subtitle,
-                topRect: CGRect(x: panelX, y: message.subtitleTop, width: textWidth, height: Artwork.y(100)),
-                font: subtitleFont,
-                color: Artwork.muted,
-                accents: message.subtitleAccents,
-                alignment: message.alignment
-            )
-        }
-    }
-
-    private func fontFitting(
-        _ text: String,
-        targetWidth: CGFloat,
-        weight: NSFont.Weight,
-        minimumSize: CGFloat,
-        maximumSize: CGFloat
-    ) -> NSFont {
-        let referenceSize: CGFloat = 100
-        let referenceFont = NSFont.systemFont(ofSize: referenceSize, weight: weight)
-        let measuredWidth = (text as NSString).size(
-            withAttributes: [.font: referenceFont]
-        ).width
-        let fittedSize = floor(referenceSize * targetWidth / max(1, measuredWidth))
-
-        return .systemFont(
-            ofSize: min(max(fittedSize, minimumSize), maximumSize),
-            weight: weight
-        )
-    }
-
-    private func drawWidget(image: NSImage, destinationFromTop: CGRect) {
-        let cornerRadius = destinationFromTop.height * 24 / 155
-        let sourceFromTop = CGRect(
-            x: Artwork.x(120),
-            y: Artwork.y(490),
-            width: Artwork.x(1_044),
-            height: Artwork.y(492)
-        )
-        let shape = roundedRect(topRect: destinationFromTop, radius: cornerRadius)
-
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.13)
-        shadow.shadowBlurRadius = Artwork.y(40)
-        shadow.shadowOffset = NSSize(width: 0, height: -Artwork.y(18))
-
-        NSGraphicsContext.saveGraphicsState()
-        shadow.set()
-        NSColor.white.setFill()
-        shape.fill()
-        NSGraphicsContext.restoreGraphicsState()
-
-        NSGraphicsContext.saveGraphicsState()
-        shape.addClip()
-        image.draw(
-            in: rectFromTop(destinationFromTop),
-            from: NSRect(
-                x: sourceFromTop.minX,
-                y: image.size.height - sourceFromTop.maxY,
-                width: sourceFromTop.width,
-                height: sourceFromTop.height
-            ),
-            operation: .sourceOver,
-            fraction: 1,
-            respectFlipped: false,
-            hints: [.interpolation: NSImageInterpolation.high]
-        )
-        NSGraphicsContext.restoreGraphicsState()
-    }
-
-    private func drawStyledText(
-        _ text: String,
-        topRect: CGRect,
-        font: NSFont,
-        color: NSColor,
-        accents: [(String, NSColor)],
-        alignment: NSTextAlignment
-    ) {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = alignment
-        paragraph.lineBreakMode = .byTruncatingTail
-        let attributed = NSMutableAttributedString(
-            string: text,
-            attributes: [
-                .font: font,
-                .foregroundColor: color,
-                .paragraphStyle: paragraph,
-            ]
-        )
-
-        for accent in accents {
-            let range = (text as NSString).range(of: accent.0)
-            guard range.location != NSNotFound else {
-                continue
-            }
-            attributed.addAttribute(.foregroundColor, value: accent.1, range: range)
-        }
-
-        attributed.draw(in: rectFromTop(topRect))
-    }
-
-    private func roundedRect(topRect: CGRect, radius: CGFloat) -> NSBezierPath {
-        NSBezierPath(roundedRect: rectFromTop(topRect), xRadius: radius, yRadius: radius)
-    }
-
-    private func opaqueImage(from image: CGImage) -> CGImage? {
-        guard let context = CGContext(
-            data: nil,
-            width: Artwork.panelWidth,
-            height: Artwork.height,
-            bitsPerComponent: 8,
-            bytesPerRow: Artwork.panelWidth * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) else {
-            return nil
-        }
-
-        context.setFillColor(NSColor.white.cgColor)
-        context.fill(CGRect(x: 0, y: 0, width: Artwork.panelWidth, height: Artwork.height))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: Artwork.panelWidth, height: Artwork.height))
-        return context.makeImage()
-    }
-
-    private func rectFromTop(_ rect: CGRect) -> NSRect {
-        NSRect(
-            x: rect.minX,
-            y: CGFloat(Artwork.height) - rect.maxY,
-            width: rect.width,
-            height: rect.height
-        )
-    }
-
-    private static func loadImage(_ path: String) throws -> NSImage {
-        guard let image = NSImage(contentsOfFile: path) else {
-            throw ComposerError.missingImage(path)
-        }
-        if let representation = image.representations.first {
-            image.size = NSSize(
-                width: representation.pixelsWide,
-                height: representation.pixelsHigh
-            )
-        }
-        return image
-    }
-}
-
-do {
-    let arguments = try Arguments()
-    let composer = try Composer(arguments: arguments)
-    try composer.render(to: arguments.outputDirectory)
-} catch {
-    fputs("\(error.localizedDescription)\n", stderr)
-    exit(1)
+    let png = NSBitmapImageRep(cgImage: context.makeImage()!)
+    try png.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(panel.0 + ".png"))
 }
