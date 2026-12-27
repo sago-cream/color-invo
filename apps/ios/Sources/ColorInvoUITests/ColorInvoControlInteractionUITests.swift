@@ -32,12 +32,14 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
             app.alerts.buttons["刪除"].tap()
             app.buttons["桌布"].tap()
         }
-        save.tap()
-        app.alerts.textFields.firstMatch.typeText("Ocean")
-        app.alerts.buttons["儲存"].tap()
-        save.tap()
-        app.alerts.textFields.firstMatch.typeText(" 2")
-        app.alerts.buttons["儲存"].tap()
+        let name = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "配色名稱")).firstMatch
+        for text in ["Ocean", " 2"] {
+            save.tap()
+            XCTAssertTrue(name.waitForExistence(timeout: 10), app.debugDescription)
+            name.typeText(text)
+            app.buttons["儲存"].tap()
+            XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        }
         launchShowcaseApp()
         perform(.palette(0))
         XCTAssertNotEqual(app.switches["showWallpaper"].value as? String, initial)
