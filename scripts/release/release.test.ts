@@ -1,5 +1,6 @@
-import { generateKeyPairSync, verify as verifySignature } from 'node:crypto';
+import { createHash, generateKeyPairSync, verify as verifySignature } from 'node:crypto';
 import {
+    cpSync,
     mkdirSync,
     mkdtempSync,
     rmSync,
@@ -7,7 +8,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import {
@@ -111,6 +112,46 @@ describe('release provenance', () => {
         writeFileSync(join(directory, 'release-manifest.json'), '{}');
         expect(() => seal(directory, 'android', sha, '42')).toThrow('app-release.aab');
         expect(() => verify(directory, 'android', sha)).toThrow('app-release.aab');
+    });
+    test('publication rejects an empty Android bundle even with matching metadata', () => {
+        const root = mkdtempSync(join(tmpdir(), 'colorinvo-publish-'));
+        temporary.push(root);
+        const release = join(root, 'release');
+        const directory = join(root, 'release-artifacts/android');
+        cpSync(fixture('android'), release, { recursive: true });
+        cpSync(release, directory, { recursive: true });
+        cpSync('release/config.json', join(release, 'config.json'));
+        const check = (bytes: string) => {
+            writeFileSync(join(directory, 'app-release.aab'), bytes);
+            writeFileSync(
+                join(directory, 'release-manifest.json'),
+                JSON.stringify({
+                    commit: sha,
+                    versionName: '0.5.3',
+                    versionCode: 42,
+                    package: 'dev.hsichen.colorinvo',
+                    sha256: createHash('sha256').update(bytes).digest('hex'),
+                })
+            );
+            seal(directory, 'android', sha, '42');
+            return Bun.spawnSync(
+                [process.execPath, resolve('scripts/release/verify-all.ts')],
+                {
+                    cwd: root,
+                    env: { RELEASE_SOURCE_SHA: sha, GITHUB_OUTPUT: '' },
+                    stdout: 'pipe',
+                    stderr: 'pipe',
+                }
+            );
+        };
+        const nonempty = check('fixture');
+        expect(nonempty.exitCode).toBe(0);
+        expect(nonempty.stdout.toString()).toContain('android=true');
+
+        const empty = check('');
+        expect(empty.exitCode).not.toBe(0);
+        expect(empty.stderr.toString()).toContain('Android bundle is empty');
+        expect(empty.stdout.toString()).toBe('');
     });
     test('notes must be localized, reviewed and fit both stores', () => {
         const directory = fixture();
