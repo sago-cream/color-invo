@@ -1,0 +1,40 @@
+Changes since 0.2.0 (d6ecb3352d4cc6e7028ab08e007f9d1fdc801cd4)
+
+- feat(ios): separate barcode, style and color editing with recoverable drafts
+- fix(ios): generate the Xcode project from the repository root (#20)
+- refactor: remove unused mobile, web and release code (#18)
+- test: trim redundant mobile checks and avoid a separate iOS build (#17)
+- feat(release): automate verified iOS and Android store delivery (#16)
+- chore(ios): use ios for simulator and iphone for device (#14)
+- feat(android): add the carrier widget app and Play release pipeline (#13)
+- docs(license): separate code from reserved artwork (#12)
+- docs(app-store): point readers to the official release (#11)
+- feat(ios): generate 6.9-inch screenshots (#10)
+- refactor(web): consolidate typography system
+- feat(web): simplify landing page layout
+- fix(web): prevent mid-phrase wrapping
+- feat(web): restore iOS blue theme
+- fix(web): refine mobile hero layout
+- feat(web): warm product screenshot palette
+- feat(web): align headings with app store font
+- feat(web): adopt app icon orange theme
+- feat(web): refine landing page interactions
+- feat(web): refresh landing page
+- docs(app-store): record current listing metadata
+- docs: make screenshot QA references portable
+- feat: scale screenshot copy to available space
+- feat: balance app store screenshot copy
+- feat: refine screenshot contrast and grouping
+- feat: correct screenshot color treatment
+- feat: focus screenshot color emphasis
+- feat: use dark yellow showcase palette
+- feat: refine app store screenshot composition
+- feat: add brand showcase palettes
+- feat: simplify app store screenshots to widgets
+- feat: build connected app store screenshots
+- feat: add showcase decoration overrides
+- chore(deploy): remove obsolete Vercel ignore
+- chore(deploy): consolidate vercel configuration
+- chore: flatten app store screenshots
+- chore: add editable wave asset
+- chore: sync Xcode release version

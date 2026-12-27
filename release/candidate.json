@@ -1,0 +1,10 @@
+{
+    "schemaVersion": 1,
+    "version": "0.3.0",
+    "previousVersion": "0.2.0",
+    "previousSha": "d6ecb3352d4cc6e7028ab08e007f9d1fdc801cd4",
+    "changesThroughSha": "7043c89c7069cb0866a3fc6f6a9694eedb0bb3a3",
+    "platforms": [
+        "ios"
+    ]
+}
