@@ -6,7 +6,6 @@ import WidgetKit
 
 @MainActor
 final class CarrierEditorModel: ObservableObject {
-    private static let autosaveDelayNanoseconds: UInt64 = 350_000_000
 
     @Published private(set) var draftCode = ""
     @Published private(set) var draftPalette: BarcodePalette = .classic
@@ -21,11 +20,50 @@ final class CarrierEditorModel: ObservableObject {
     @Published private(set) var isAnalyzingWallpaper = false
     @Published private(set) var decoration: CarrierDecoration = .cat
     @Published private(set) var showsBarcodeValue = true
-    @Published private(set) var isSavingSettings = false
 
+    @Published var showsWallpaper = !UserDefaults.standard.bool(forKey: "hideWallpaper") {
+        didSet { UserDefaults.standard.set(!showsWallpaper, forKey: "hideWallpaper") }
+    }
+
+    @Published private(set) var savedPalettes: [BarcodePalette] = {
+        guard let data = UserDefaults.standard.data(forKey: "savedPalettes") else { return [] }
+        return (try? JSONDecoder().decode([BarcodePalette].self, from: data)) ?? []
+    }()
+
+    var currentSavedPalette: BarcodePalette? {
+        savedPalettes.first { $0.hasSameColors(as: draftPalette) }
+    }
+
+    func savePalette(named name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var palette = draftPalette
+        palette.name = trimmed
+        if let index = savedPalettes.firstIndex(where: { $0.hasSameColors(as: palette) }) {
+            savedPalettes[index] = palette
+        } else {
+            savedPalettes.insert(palette, at: 0)
+        }
+        persistPalettes()
+    }
+
+    func deleteCurrentPalette() {
+        savedPalettes.removeAll { $0.hasSameColors(as: draftPalette) }
+        persistPalettes()
+    }
+
+    private func persistPalettes() {
+        guard let data = try? JSONEncoder().encode(savedPalettes) else { return }
+        UserDefaults.standard.set(data, forKey: "savedPalettes")
+    }
+
+    func applySavedPalette(_ palette: BarcodePalette) {
+        updatePalette(BarcodePalette(name: "自訂", barColor: palette.barColor, backgroundColor: palette.backgroundColor))
+    }
+
+    private var importedColors: [RGBAColor] = []
     private let pipeline: CarrierAppPipeline
     private var wallpaperTask: Task<Void, Never>?
-    private var autosaveTask: Task<Void, Never>?
     private var wallpaperRequestID = UUID()
     private var hasLoadedInitialState = false
     private var isLoadingInitialState = false
@@ -37,7 +75,6 @@ final class CarrierEditorModel: ObservableObject {
 
     deinit {
         wallpaperTask?.cancel()
-        autosaveTask?.cancel()
     }
 
     var normalizedCode: String {
@@ -56,13 +93,9 @@ final class CarrierEditorModel: ObservableObject {
         isValid && draftPalette.meetsCommercialGuidance
     }
 
-    var draftSettings: CarrierSettings? {
-        guard canCreateSettings, let carrierCode = CarrierCode(normalizedCode) else {
-            return nil
-        }
-
-        return CarrierSettings(
-            carrierCode: carrierCode.value,
+    var draftSettings: CarrierSettings {
+        CarrierSettings(
+            carrierCode: normalizedCode,
             palette: draftPalette,
             wallpaperBasePalette: wallpaperBasePalette,
             wallpaperDominantColors: wallpaperDominantColors,
@@ -72,26 +105,11 @@ final class CarrierEditorModel: ObservableObject {
         )
     }
 
-    var widgetIsReady: Bool {
-        draftSettings == savedSettings
-    }
-
-    var selectedWaveColor: RGBAColor? {
-        guard let selectedWallpaperPaletteIndex else {
-            return waveColor ?? wallpaperDominantColors.first
+    func waveColor(for palette: BarcodePalette?) -> RGBAColor? {
+        if let palette, let index = wallpaperPalettes.firstIndex(of: palette) {
+            return importedColors.indices.contains(index) ? importedColors[index] : importedColors.first
         }
-
-        return wallpaperDominantColors.indices.contains(selectedWallpaperPaletteIndex)
-            ? wallpaperDominantColors[selectedWallpaperPaletteIndex]
-            : wallpaperDominantColors.first
-    }
-
-    var selectedWallpaperPaletteIndex: Int? {
-        guard let wallpaperBasePalette else {
-            return nil
-        }
-
-        return wallpaperPalettes.firstIndex(of: wallpaperBasePalette)
+        return waveColor
     }
 
     var canResetWallpaperPalette: Bool {
@@ -99,17 +117,11 @@ final class CarrierEditorModel: ObservableObject {
             return false
         }
 
-        return draftPalette != wallpaperBasePalette
+        return !draftPalette.hasSameColors(as: wallpaperBasePalette)
     }
 
     var hasWallpaperColors: Bool {
-        wallpaperPreviewImage != nil
-            && !wallpaperPalettes.isEmpty
-            && !wallpaperDominantColors.isEmpty
-    }
-
-    var widgetStatusText: String {
-        isSavingSettings ? "儲存中" : "已同步"
+        !wallpaperPalettes.isEmpty
     }
 
     var carrierSuffix: String {
@@ -121,16 +133,8 @@ final class CarrierEditorModel: ObservableObject {
         return String(code.dropFirst())
     }
 
-    var validationText: String? {
-        guard !carrierSuffix.isEmpty else {
-            return nil
-        }
-
-        if isValid {
-            return "格式符合"
-        }
-
-        return "格式不符"
+    var hasCarrierError: Bool {
+        carrierSuffix.count > 7 || carrierSuffix.range(of: #"[^0-9A-Z+.-]"#, options: .regularExpression) != nil
     }
 
     func start() async {
@@ -149,6 +153,11 @@ final class CarrierEditorModel: ObservableObject {
         }
 
         apply(snapshot)
+        if !ColorInvoRuntime.showcaseDataEnabled,
+           let data = UserDefaults.standard.data(forKey: "editorDraft"),
+           let draft = try? JSONDecoder().decode(CarrierSettings.self, from: data) {
+            restore(draft)
+        }
         hasLoadedInitialState = true
     }
 
@@ -161,7 +170,6 @@ final class CarrierEditorModel: ObservableObject {
         }
 
         draftCode = nextCode
-        scheduleSettingsSave()
     }
 
     func selectPalette(_ palette: BarcodePalette) {
@@ -171,12 +179,9 @@ final class CarrierEditorModel: ObservableObject {
 
         wallpaperBasePalette = palette
         draftPalette = palette
-        if let index = wallpaperPalettes.firstIndex(of: palette),
-           wallpaperDominantColors.indices.contains(index) {
-            waveColor = wallpaperDominantColors[index]
-        }
+        wallpaperDominantColors = importedColors
+        waveColor = waveColor(for: palette)
         paletteRevision += 1
-        scheduleSettingsSave()
     }
 
     func resetPaletteToWallpaper() {
@@ -186,7 +191,10 @@ final class CarrierEditorModel: ObservableObject {
 
         draftPalette = wallpaperBasePalette
         paletteRevision += 1
-        scheduleSettingsSave()
+    }
+
+    func useClassicPalette() {
+        updatePalette(.classic)
     }
 
     func updateBackgroundColor(_ color: Color) {
@@ -203,7 +211,6 @@ final class CarrierEditorModel: ObservableObject {
         }
 
         self.showsBarcodeValue = showsBarcodeValue
-        scheduleSettingsSave()
     }
 
     func setDecoration(_ decoration: CarrierDecoration) {
@@ -212,7 +219,6 @@ final class CarrierEditorModel: ObservableObject {
         }
 
         self.decoration = decoration
-        scheduleSettingsSave()
     }
 
     func loadWallpaperPalettes(from item: PhotosPickerItem?) {
@@ -265,7 +271,6 @@ final class CarrierEditorModel: ObservableObject {
     }
 
     private func apply(_ snapshot: CarrierEditorSnapshot) {
-        autosaveTask?.cancel()
         let inferredBasePalette = snapshot.settings.wallpaperBasePalette
             ?? snapshot.wallpaperPalettes.first(where: { $0 == snapshot.settings.palette })
             ?? (snapshot.settings.wallpaperDominantColors.isEmpty
@@ -289,10 +294,10 @@ final class CarrierEditorModel: ObservableObject {
         decoration = normalizedSettings.decoration
         showsBarcodeValue = normalizedSettings.showsBarcodeValue
         wallpaperPreviewImage = snapshot.previewImage
+        importedColors = snapshot.importedColors
         wallpaperPalettes = snapshot.wallpaperPalettes
         wallpaperStatusText = nil
         isAnalyzingWallpaper = false
-        isSavingSettings = false
     }
 
     private func updatePalette(_ palette: BarcodePalette) {
@@ -302,50 +307,44 @@ final class CarrierEditorModel: ObservableObject {
 
         draftPalette = palette
         paletteRevision += 1
-        scheduleSettingsSave()
     }
 
-    private func scheduleSettingsSave() {
-        autosaveTask?.cancel()
-        guard let settings = draftSettings, settings != savedSettings else {
-            isSavingSettings = false
-            return
-        }
-
-        isSavingSettings = true
-        let delay = Self.autosaveDelayNanoseconds
-        autosaveTask = Task { [weak self, pipeline] in
-            do {
-                try await Task.sleep(nanoseconds: delay)
-            } catch {
-                return
-            }
-
-            guard !Task.isCancelled else {
-                return
-            }
-
-            await pipeline.save(settings)
-            guard !Task.isCancelled else {
-                return
-            }
-
-            await pipeline.reloadWidgetTimeline()
-            guard !Task.isCancelled else {
-                return
-            }
-
-            await self?.finishAutosave(settings)
-        }
+    var hasEdits: Bool {
+        draftCode != savedSettings.carrierCode || !draftPalette.hasSameColors(as: savedSettings.palette)
+            || decoration != savedSettings.decoration || showsBarcodeValue != savedSettings.showsBarcodeValue
+            || waveColor != savedSettings.waveColor
     }
 
-    private func finishAutosave(_ settings: CarrierSettings) {
-        savedSettings = settings
-        isSavingSettings = draftSettings != settings
+    func revert() {
+        guard !isAnalyzingWallpaper else { return }
+        restore(savedSettings)
+        persistDraft()
+    }
 
-        if !isSavingSettings {
-            autosaveTask = nil
-        }
+    func persistDraft() {
+        guard hasLoadedInitialState, !ColorInvoRuntime.showcaseDataEnabled else { return }
+        let data = hasEdits ? try? JSONEncoder().encode(draftSettings) : nil
+        UserDefaults.standard.set(data, forKey: "editorDraft")
+    }
+
+    private func restore(_ settings: CarrierSettings) {
+        draftCode = settings.carrierCode
+        draftPalette = settings.palette
+        decoration = settings.decoration
+        showsBarcodeValue = settings.showsBarcodeValue
+        waveColor = settings.waveColor
+        wallpaperBasePalette = settings.wallpaperBasePalette
+        wallpaperDominantColors = settings.wallpaperDominantColors
+        paletteRevision += 1
+    }
+
+    func applyToWidget() {
+        guard !isAnalyzingWallpaper, hasEdits, canCreateSettings else { return }
+        savedSettings = draftSettings
+        guard !ColorInvoRuntime.showcaseDataEnabled else { return }
+        CarrierStore.save(savedSettings)
+        persistDraft()
+        WidgetCenter.shared.reloadTimelines(ofKind: CarrierWidgetKind.colorInvo)
     }
 
     private func applyWallpaperResult(
@@ -357,7 +356,12 @@ final class CarrierEditorModel: ObservableObject {
             return
         }
 
+        showsWallpaper = true
         wallpaperPreviewImage = result.previewImage
+        importedColors = result.sourceColors
+        if let data = try? JSONEncoder().encode(importedColors) {
+            UserDefaults.standard.set(data, forKey: "importedWallpaperColors")
+        }
         wallpaperDominantColors = result.sourceColors
         wallpaperPalettes = result.palettes
         waveColor = result.sourceColors.first
@@ -372,7 +376,6 @@ final class CarrierEditorModel: ObservableObject {
             }
         }
 
-        scheduleSettingsSave()
     }
 
     private func showWallpaperFailure(requestID: UUID) {
@@ -387,6 +390,7 @@ final class CarrierEditorModel: ObservableObject {
 
 struct CarrierEditorSnapshot: Sendable {
     let settings: CarrierSettings
+    let importedColors: [RGBAColor]
     let previewImage: WallpaperPreviewImage?
     let wallpaperPalettes: [BarcodePalette]
 }
@@ -413,12 +417,16 @@ actor CarrierAppPipeline {
         let previewImage = usesShowcaseData
             ? WallpaperPreviewStore.showcaseImage()
             : WallpaperPreviewStore.load()
+        let storedColors = UserDefaults.standard.data(forKey: "importedWallpaperColors")
+            .flatMap { try? JSONDecoder().decode([RGBAColor].self, from: $0) }
+        let importedColors = usesShowcaseData ? settings.wallpaperDominantColors : storedColors ?? settings.wallpaperDominantColors
         let palettes = usesShowcaseData
             ? BarcodePalette.showcaseOptions
-            : WallpaperPaletteGenerator.palettes(from: settings.wallpaperDominantColors)
+            : WallpaperPaletteGenerator.palettes(from: importedColors)
 
         return CarrierEditorSnapshot(
             settings: settings,
+            importedColors: importedColors,
             previewImage: previewImage,
             wallpaperPalettes: palettes
         )
@@ -436,11 +444,4 @@ actor CarrierAppPipeline {
         )
     }
 
-    func save(_ settings: CarrierSettings) {
-        CarrierStore.save(settings)
-    }
-
-    func reloadWidgetTimeline() {
-        WidgetCenter.shared.reloadTimelines(ofKind: CarrierWidgetKind.colorInvo)
-    }
 }
