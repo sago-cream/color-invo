@@ -1,6 +1,8 @@
 import type { JSX, ReactNode } from 'react';
 import type { Metadata } from 'next';
 
+import { getCopy } from './i18n';
+import type { Locale } from './site';
 import { SITE } from './site';
 
 import './global.css';
@@ -13,13 +15,17 @@ export const metadata: Metadata = {
     },
 };
 
-interface RootLayoutProps {
+interface SiteDocumentProps {
+    readonly locale: Locale;
     readonly children: ReactNode;
 }
 
-export default function RootLayout({ children }: RootLayoutProps): JSX.Element {
+export function SiteDocument({
+    locale,
+    children,
+}: SiteDocumentProps): JSX.Element {
     return (
-        <html lang='zh-Hant-TW'>
+        <html lang={getCopy(locale).htmlLang}>
             <body>{children}</body>
         </html>
     );

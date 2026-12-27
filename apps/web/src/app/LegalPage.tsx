@@ -77,6 +77,16 @@ export function SiteShell({
                                 {copy.shell.footerLinks[page]}
                             </Link>
                         ))}
+                        <Link
+                            className='legalLink'
+                            href={routeFor(
+                                locale === 'zh' ? 'en' : 'zh',
+                                currentPage
+                            )}
+                            lang={locale === 'zh' ? 'en' : 'zh-Hant'}
+                        >
+                            {locale === 'zh' ? 'English' : '繁中'}
+                        </Link>
                     </div>
                 </div>
             </footer>

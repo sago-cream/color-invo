@@ -1,8 +1,8 @@
 import type { JSX } from 'react';
 import type { Metadata } from 'next';
 
-import { pageMetadata } from '../i18n';
-import { LegalNoticePageContent } from '../LegalNoticePage';
+import { pageMetadata } from '../../i18n';
+import { LegalNoticePageContent } from '../../LegalNoticePage';
 
 export const metadata: Metadata = pageMetadata('zh', 'legal');
 

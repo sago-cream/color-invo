@@ -33,3 +33,18 @@ maintainer.
 The App Store badges in `apps/web/public/` are Apple assets. Apple licenses and
 governs their use under its marketing guidelines. Neither the MIT License nor
 this policy grants rights to those badges.
+
+## Product design
+
+See [DESIGN.md](DESIGN.md) for visual direction, interaction decisions and release checks.
+
+## Website photography
+
+The wallpaper in `apps/web/public/lago-di-braies.webp` is a 4:3 crop of
+[Nenad Radojčić’s photograph of Lago di Braies](https://unsplash.com/photos/GyID_V3ShgU).
+It is used under the [Unsplash License](https://unsplash.com/license).
+The photographer retains copyright.
+
+The color editor uses a 4:3 crop of [Veronica MORENO-ALVAREZ’s ocean photograph](https://unsplash.com/photos/amX6pOqIhfE)
+in `apps/web/public/ocean-dusk.webp` under the [Unsplash License](https://unsplash.com/license).
+The photographer retains copyright.
