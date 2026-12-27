@@ -1,16 +1,17 @@
 :root {
     accent-color: var(--clr-accent);
 
-    --clr-bg: #f8fcff;
+    --clr-preview: #e2eee9;
+    --clr-bg: #fafafa;
     --clr-bg-accent: #e8f8fc;
     --clr-surface: #ffffff;
-    --clr-text: #10202b;
-    --clr-text-muted: #536775;
-    --clr-border: #d5e7ee;
-    --clr-accent: #007ea8;
-    --clr-accent-strong: #005f80;
-    --clr-accent-soft: #d7f3fb;
+    --clr-text: #1f1f29;
+    --clr-text-muted: #55555f;
+    --clr-border: #d9d9de;
+    --clr-accent: #176556;
+    --clr-accent-strong: #215448;
+    --clr-accent-soft: #ccf3d9;
     --clr-image-outline: rgba(0, 0, 0, 0.1);
     --shadow-surface: 0 24px 48px rgba(16, 32, 43, 0.08);
-    --shadow-widget: 0 32px 64px rgba(16, 32, 43, 0.16);
+    --shadow-widget: 0 12px 16px rgba(15, 39, 48, 0.24);
 }

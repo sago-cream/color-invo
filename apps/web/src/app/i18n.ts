@@ -6,16 +6,13 @@ import { absoluteRoute, routeFor, SITE } from './site';
 export const COPY = {
     en: {
         brand: SITE.name,
-        demoAlt:
-            'ColorInvo app screen showing carrier setup and widget preview',
-        demoLabel: 'ColorInvo app screen demo',
         htmlLang: 'en',
-        lastUpdated: 'September 12, 2026',
+        lastUpdated: 'December 27, 2026',
         metadata: {
             home: {
                 description:
-                    'Match your Taiwan mobile invoice carrier widget to your wallpaper, add a cat or another decoration, and keep it ready on your iPhone Home Screen.',
-                title: 'ColorInvo - Make your carrier part of your Home Screen',
+                    'Match your Taiwan e-invoice barcode to your wallpaper. Try three color pairs and choose a design for your iPhone Home Screen widget.',
+                title: 'ColorInvo | Taiwan E-Invoice Barcode Widget for iPhone',
             },
             legal: {
                 description:
@@ -40,9 +37,57 @@ export const COPY = {
                     alt: 'Download ColorInvo on the App Store',
                     src: '/app-store-badge-en.svg',
                 },
-                flowTitle: 'Three steps to make your carrier belong.',
+                demoAlt:
+                    'ColorInvo app screen showing palette choices and a widget preview in Traditional Chinese',
+                introTitle: [
+                    'A barcode at checkout.',
+                    'A touch of style on your Home Screen.',
+                ],
                 lede: 'Extract colors from your wallpaper, add the decoration you like, and keep your carrier ready at hand as the perfect Home Screen accessory.',
+                mixer: {
+                    title: 'Mix your own barcode colors.',
+                    ink: 'Bars',
+                    paper: 'Background',
+                    photo: 'Show wallpaper',
+                    classic: 'Use black and white',
+                    sample: 'Paint widget with custom colors',
+                    red: 'Red bars can be hard to read under red light. Try navy instead.',
+                    light: 'The background is too dark. Try a lighter color.',
+                    contrast:
+                        'Low contrast. Try darker bars or a lighter background.',
+                },
+                more: {
+                    faq: 'Barcode widget FAQ',
+                    questions: [
+                        [
+                            'How do I add the widget to my iPhone?',
+                            'Enter the seven characters after the slash in ColorInvo. Choose your design and save it. Touch and hold an empty area on your Home Screen, tap Edit or +, then Add Widget. Search for ColorInvo and add the medium widget.',
+                        ],
+                        [
+                            'Can I save my colors?',
+                            'In version 0.3, you can save, rename and delete palettes. Edits stay in a draft until you revert them or tap Apply.',
+                        ],
+                        [
+                            'Do I need a wallpaper photo?',
+                            'No. Use a preset, pick your own colors or get three color pairs from a photo.',
+                        ],
+                        [
+                            'Can I hide the number on my widget?',
+                            'Yes. Turn off “Show carrier code” in the Style tab to keep just the barcode.',
+                        ],
+                        [
+                            'How does ColorInvo keep colored barcodes readable?',
+                            'ColorInvo checks colors for commercial red-light scanners. It requires an estimated reflectance difference of at least 70 percentage points between the background and bars, and flags red bars. Screen brightness, glare and scanner hardware can still affect a scan. If it fails, increase brightness, tilt the screen away from glare or try black on white.',
+                        ],
+                        [
+                            'Does ColorInvo upload my photo or barcode?',
+                            'No. ColorInvo samples the photo you select on your device. Your barcode and wallpaper preview stay there too.',
+                        ],
+                    ],
+                },
                 showcase: {
+                    colors: 'Colors',
+                    names: ['Cloud', 'Lake', 'Shore'],
                     label: 'Choose a ColorInvo widget style',
                     options: [
                         {
@@ -56,26 +101,10 @@ export const COPY = {
                             src: '/colorinvo-widget-wave.png',
                         },
                         {
-                            alt: 'Minimal blue carrier barcode widget',
                             label: 'Minimal',
-                            src: '/colorinvo-widget-plain.png',
                         },
                     ],
                 },
-                steps: [
-                    {
-                        body: 'Pull colors from your wallpaper for a barcode that fits your Home Screen.',
-                        title: 'Match your wallpaper',
-                    },
-                    {
-                        body: 'Add Cat, Paint, or Minimal to make it yours.',
-                        title: 'Choose a decoration',
-                    },
-                    {
-                        body: 'Every palette is contrast-checked to keep the barcode easy to scan.',
-                        title: 'Keep it easy to scan',
-                    },
-                ],
                 titlePhrases: [
                     'Pick the perfect colors ',
                     'for your carrier',
@@ -127,7 +156,7 @@ export const COPY = {
                     },
                     {
                         body: [
-                            'The widget reads saved settings from local app storage on the same device. ColorInvo does not share those settings with an external ColorInvo server.',
+                            'Unfinished edits stay on your device as a draft. The widget reads only the settings you apply. ColorInvo does not share those settings with an external ColorInvo server.',
                             'Apple and Google may process store downloads, purchases, diagnostics, crash reports, or testing feedback under their own policies and your settings. Android may back up settings and the wallpaper preview or transfer them to a new device according to system settings.',
                         ],
                         title: 'Sharing',
@@ -157,7 +186,7 @@ export const COPY = {
                 contactTitle: 'Contact',
                 issues: [
                     {
-                        body: 'Reopen ColorInvo, confirm that the carrier format is valid and colors are scanner-ready, then wait for the synced indicator and the system to refresh the widget.',
+                        body: 'Reopen ColorInvo and check the code and colors. If Apply is visible, tap it. The system may take a moment to refresh your widget.',
                         icon: 'phone',
                         title: 'Widget does not show the barcode',
                     },
@@ -167,7 +196,7 @@ export const COPY = {
                         title: 'Wallpaper colors cannot be generated',
                     },
                     {
-                        body: 'Use a higher-contrast color choice and avoid red bars. Store scanners commonly use red light, so red bars can reduce readability.',
+                        body: 'ColorInvo checks for an estimated reflectance difference of at least 70 percentage points under red light. If the scanner still struggles, increase screen brightness, avoid glare or switch to black on white.',
                         icon: 'bug',
                         title: 'Barcode scan fails at checkout',
                     },
@@ -185,7 +214,7 @@ export const COPY = {
                 setupItems: [
                     'Open ColorInvo and enter the seven characters after the leading slash (eight characters total).',
                     'Choose barcode colors, or generate colors from a wallpaper photo on device.',
-                    'Wait for settings to sync automatically, then add ColorInvo from the Home Screen widget picker on iOS or Android.',
+                    'Tap Apply, then add ColorInvo from the Home Screen widget picker on iOS or Android.',
                 ],
                 setupTitle: 'Setup checklist',
                 supportUrlLabel: 'Support URL:',
@@ -205,15 +234,13 @@ export const COPY = {
     },
     zh: {
         brand: SITE.localName,
-        demoAlt: '條色盤畫面顯示手機條碼設定與小工具預覽',
-        demoLabel: '條色盤畫面示意',
         htmlLang: 'zh-Hant-TW',
-        lastUpdated: '2026 年 9 月 12 日',
+        lastUpdated: '2026 年 12 月 27 日',
         metadata: {
             home: {
                 description:
-                    '從桌布提取配色，搭配貓貓等裝飾，讓手機載具成為 iPhone 主畫面的完美配件。',
-                title: '條色盤 - 讓手機載具成為桌面的完美配件',
+                    '條色盤從你的桌布取色，把電子發票的手機條碼變成 iPhone 主畫面小工具。試試貓貓、顏料或極簡樣式，挑一組和桌布相襯的配色。',
+                title: '條色盤｜iPhone 電子發票載具小工具',
             },
             legal: {
                 description:
@@ -238,9 +265,52 @@ export const COPY = {
                     alt: '在 App Store 下載條色盤',
                     src: '/app-store-badge-zh.svg',
                 },
-                flowTitle: '三步，讓載具融入桌面。',
+                demoAlt: '條色盤的配色選項與小工具預覽',
+                introTitle: ['結帳時是載具，', '平常是裝飾。'],
                 lede: '從桌布提取配色，搭配喜歡的裝飾，讓載具隨手可用，也成為手機桌面的完美配件。',
+                mixer: {
+                    title: '調出你的載具配色。',
+                    ink: '條碼',
+                    paper: '背景',
+                    photo: '顯示桌布',
+                    classic: '使用黑白配色',
+                    sample: '自訂配色的顏料樣式範例',
+                    red: '紅色系條碼在紅光下可能難以辨識，試試深藍色。',
+                    light: '背景太暗了，試試更淺的底色。',
+                    contrast: '對比不足，請加深條碼或調亮背景。',
+                },
+                more: {
+                    faq: '載具小工具常見問題',
+                    questions: [
+                        [
+                            '怎麼把電子發票載具加到 iPhone 主畫面？',
+                            '在條色盤輸入手機條碼，斜線後的七碼填好即可。選好樣式和配色並儲存後，長按主畫面空白處，點「編輯」或「＋」，選「加入小工具」。搜尋「條色盤」，加入中型小工具。',
+                        ],
+                        [
+                            '可以儲存自訂配色嗎？',
+                            '0.3 版支援收藏、重新命名和刪除配色。修改會保留在草稿中，按下「套用」才會更新小工具。',
+                        ],
+                        [
+                            '一定要用桌布取色嗎？',
+                            '不用。可以選精選配色、自己調色，或從照片取得三組配色。',
+                        ],
+                        [
+                            '可以只顯示條碼，不顯示載具號碼嗎？',
+                            '可以。在「樣式」裡關閉「顯示載具號碼」即可。',
+                        ],
+                        [
+                            '彩色載具條碼也能掃嗎？',
+                            '條色盤會針對商用紅光掃描器檢查配色，要求背景與條碼的預估反射率相差至少 70 個百分點，並避開紅色系條碼。螢幕亮度、反光和掃描器機型仍會影響辨識。若掃不到，請調亮螢幕、避開反光，或切換成白底黑條碼。',
+                        ],
+                        [
+                            '照片和載具號碼會上傳嗎？',
+                            '不會。條色盤只讀取你選的照片，在手機上取色。載具號碼和桌布預覽也都留在裝置上。',
+                        ],
+                    ],
+                },
                 showcase: {
+                    colors: '配色',
+                    names: ['雲霧', '湖水', '湖岸'],
                     label: '選擇條色盤小工具樣式',
                     options: [
                         {
@@ -254,26 +324,10 @@ export const COPY = {
                             src: '/colorinvo-widget-wave.png',
                         },
                         {
-                            alt: '藍色極簡載具條碼小工具',
                             label: '極簡',
-                            src: '/colorinvo-widget-plain.png',
                         },
                     ],
                 },
-                steps: [
-                    {
-                        body: '從桌布取色，快速產生與主畫面協調的條碼配色。',
-                        title: '提取桌布配色',
-                    },
-                    {
-                        body: '加上貓貓、顏料或極簡裝飾，搭出你的風格。',
-                        title: '加上喜歡的裝飾',
-                    },
-                    {
-                        body: '每組配色都會檢查對比，確保條碼清楚可掃。',
-                        title: '確保條碼清楚可掃',
-                    },
-                ],
                 titlePhrases: ['為你的載具', '挑選完美配色', '（或是貓貓）'],
             },
             legal: {
@@ -320,7 +374,7 @@ export const COPY = {
                     },
                     {
                         body: [
-                            '小工具會從同一台裝置的本機應用程式儲存空間讀取已儲存設定。條色盤不會把這些設定分享給外部伺服器。',
+                            '尚未套用的修改會以草稿保存在裝置上。小工具只會讀取你已套用的設定。條色盤不會把這些設定分享給外部伺服器。',
                             'Apple 與 Google 可能依照各自政策與使用者設定處理商店下載、購買、診斷資料、當機報告或測試回饋。Android 可能依系統設定備份設定與桌布預覽圖，或移轉至新裝置。',
                         ],
                         title: '分享',
@@ -350,7 +404,7 @@ export const COPY = {
                 contactTitle: '聯絡方式',
                 issues: [
                     {
-                        body: '重新開啟條色盤，確認手機條碼格式正確且配色適合掃描，等候顯示已同步，再稍等系統更新小工具內容。',
+                        body: '重新開啟條色盤，確認載具和配色。如果有「套用」按鈕，請點一下。系統可能需要一點時間更新小工具。',
                         icon: 'phone',
                         title: '小工具沒有顯示條碼',
                     },
@@ -360,7 +414,7 @@ export const COPY = {
                         title: '無法從桌布產生配色',
                     },
                     {
-                        body: '請改用對比更高的配色，並避免紅色條碼。商店掃描器常用紅光，紅色條碼會降低可讀性。',
+                        body: '條色盤會檢查紅光下的預估反射率差是否達到 70 個百分點。若仍掃不到，請調亮螢幕、避開反光，或切換成白底黑條碼。',
                         icon: 'bug',
                         title: '結帳掃描失敗',
                     },
@@ -378,7 +432,7 @@ export const COPY = {
                 setupItems: [
                     '開啟條色盤，輸入斜線後方七碼手機條碼載具（含斜線共八碼）。',
                     '選擇條碼配色，或從桌布照片在裝置上產生配色。',
-                    '等候設定自動同步後，到 iOS 或 Android 主畫面的小工具選單加入條色盤。',
+                    '點選「套用」，再到 iOS 或 Android 主畫面的小工具選單加入條色盤。',
                 ],
                 setupTitle: '設定檢查',
                 supportUrlLabel: '支援網址：',
@@ -405,6 +459,8 @@ export function getCopy(locale: Locale): (typeof COPY)[Locale] {
 export function pageMetadata(locale: Locale, page: SitePage): Metadata {
     const copy = getCopy(locale);
     const pageCopy = copy.metadata[page];
+    const title =
+        page === 'home' ? pageCopy.title : `${pageCopy.title} | ${copy.brand}`;
     const otherLocale: Locale = locale === 'zh' ? 'en' : 'zh';
 
     return {
@@ -430,9 +486,9 @@ export function pageMetadata(locale: Locale, page: SitePage): Metadata {
             ],
             locale: copy.ogLocale,
             siteName: copy.brand,
-            title: pageCopy.title,
+            title,
             url: absoluteRoute(locale, page),
         },
-        title: pageCopy.title,
+        title,
     };
 }

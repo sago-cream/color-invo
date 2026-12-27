@@ -1,4 +1,7 @@
 :root {
+    --fs-intro: clamp(1.5rem, 3vw, 2rem);
+    --tap: 44px;
+    --badge-width: 156px;
     --ff-ui:
         -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
         'PingFang TC', 'Helvetica Neue', 'Segoe UI', sans-serif;
@@ -43,6 +46,7 @@
     --measure-copy: 64ch;
 
     --radius-8: 8px;
+    --radius-12: 12px;
     --radius-16: 16px;
     --radius-24: 24px;
     --radius-pill: 999px;

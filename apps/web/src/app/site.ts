@@ -10,16 +10,16 @@ export const SITE = {
 
 export const ROUTES = {
     en: {
-        home: '/en',
-        legal: '/en/legal',
-        privacy: '/en/privacy',
-        support: '/en/support',
+        home: '/en/',
+        legal: '/en/legal/',
+        privacy: '/en/privacy/',
+        support: '/en/support/',
     },
     zh: {
         home: '/',
-        legal: '/legal',
-        privacy: '/privacy',
-        support: '/support',
+        legal: '/legal/',
+        privacy: '/privacy/',
+        support: '/support/',
     },
 } as const;
 
