@@ -14,7 +14,7 @@ func load(_ name: String) -> CGImage {
     return image
 }
 
-let photo = load("lake.jpg")
+let photo = load("wallpaper.jpg")
 let styles = load("look.png")
 let colors = load("wall.png")
 for capture in [styles, colors] {

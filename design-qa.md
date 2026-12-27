@@ -2,7 +2,7 @@
 
 Each Traditional Chinese panel is an independent 1284 × 2778 RGB PNG. In order, check the complete widget, three photo-derived suggestions and the three styles. The first image is a composition using the actual editor preview. The next two show the full editor.
 
-To reproduce the inputs, use iPhone 17 Pro Max in light mode with Traditional Chinese, default text size and the sample code /AB12345. Import the 1440 × 1080 crop of [Nenad Radojčić’s Lago di Braies photograph](https://unsplash.com/photos/GyID_V3ShgU) ([Unsplash license](https://unsplash.com/license)) as wallpaper. Keep the first palette and cat selected with the code hidden. Save that photo as `lake.jpg` and the native 1320 × 2868 captures of 配色 → 桌布 and 樣式 as `wall.png` and `look.png` in `build/store-captures/`. Run `bun run ios:screenshots` and `node store/apple/sync.mjs validate`.
+To reproduce the inputs, use iPhone 17 Pro Max in light mode with Traditional Chinese, default text size and the sample code /AB12345. Import the [1800 × 1350 bottom crop](https://images.unsplash.com/photo-1666884574374-91269aee6b39?w=1800&h=1350&fit=crop&crop=bottom&q=92&fm=jpg) of [Avi Werde’s yellow and peach walls](https://unsplash.com/photos/lsvKRGcpmPk) ([Unsplash license](https://unsplash.com/license)) as wallpaper. Keep the first palette and cat selected with the code hidden. Save that photo as `wallpaper.jpg` and the native 1320 × 2868 captures of 配色 → 桌布 and 樣式 as `wall.png` and `look.png` in `build/store-captures/`. Run `bun run ios:screenshots` and `node store/apple/sync.mjs validate`.
 
 Inspect the widget crop whenever the preview layout changes. Confirm all bars, margins and the cat are intact. Never use a personal carrier code.
 
