@@ -117,6 +117,22 @@ class CarrierParityTest {
         }
     }
 
+    @Test fun reopeningRetriesPendingRefreshWithoutRewritingSettings() = runBlocking {
+        withContext(Dispatchers.Main) {
+            val repository = FakeRepository(refreshPending = true)
+            val model = CarrierEditorViewModel(application, repository)
+            val owner = ViewModelStore().apply { put("editor", model) }
+            try {
+                assertFalse(model.state.value.widgetIsReady)
+                withTimeout(5000) { repository.refreshStarted.await() }
+                assertTrue(model.state.value.widgetIsReady)
+                assertTrue(repository.saved.isEmpty())
+            } finally {
+                owner.clear()
+            }
+        }
+    }
+
     @Test fun failedRefreshDoesNotHideCommittedCarrier() = runBlocking {
         withModel { model, repository ->
             repository.refreshGate = CompletableDeferred<Unit>().apply { completeExceptionally(java.io.IOException()) }
@@ -181,7 +197,7 @@ class CarrierParityTest {
         try { block(model, repository) } finally { owner.clear() }
     }
 
-    private class FakeRepository : CarrierRepository {
+    private class FakeRepository(override val refreshPending: Boolean = false) : CarrierRepository {
         val saved = mutableListOf<CarrierSettings>()
         val oldImage = CompletableDeferred<WallpaperAnalysis?>()
         val newImage = CompletableDeferred<WallpaperAnalysis?>()

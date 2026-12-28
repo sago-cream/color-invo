@@ -3,6 +3,7 @@ package dev.hsichen.colorinvo.data
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import dev.hsichen.colorinvo.domain.BarcodePalette
 import dev.hsichen.colorinvo.domain.CarrierCode
 import dev.hsichen.colorinvo.domain.RgbaColor
@@ -32,7 +33,7 @@ class CarrierStore(context: Context) {
     val refreshPending get() = preferences.getBoolean("refreshPending", false)
 
     fun markRefreshed() {
-        preferences.edit().putBoolean("refreshPending", false).apply()
+        preferences.edit { putBoolean("refreshPending", false) }
     }
 
     fun observe() = callbackFlow {
