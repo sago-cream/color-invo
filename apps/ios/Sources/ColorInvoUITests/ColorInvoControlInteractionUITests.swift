@@ -30,6 +30,8 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         let initial = toggle.value as? String
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertNotEqual(toggle.value as? String, initial)
+        let colors = app.buttons["panel.colors"]
+        let expandedRight = colors.frame.maxX
         let save = app.buttons["savePalette"]
         app.buttons["自訂"].tap()
         XCTAssertTrue(background.waitForExistence(timeout: 3))
@@ -47,10 +49,14 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         let name = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "配色名稱")).firstMatch
         for text in ["Ocean", " 2"] {
             if text == "Ocean" {
+                XCTAssertLessThan(colors.frame.maxX, save.frame.minX)
+                XCTAssertEqual(save.frame.maxX, expandedRight, accuracy: 4)
+                XCTAssertEqual(colors.frame.midY, save.frame.midY, accuracy: 1)
                 save.tap()
             } else {
+                XCTAssertEqual(colors.frame.maxX, expandedRight, accuracy: 1)
                 saved.tap()
-                XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+                XCTAssertFalse(app.buttons["panel.colors"].exists)
                 app.buttons["renamePalette"].tap()
             }
             XCTAssertTrue(name.waitForExistence(timeout: 10), app.debugDescription)
@@ -72,7 +78,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         saved.tap()
         XCTAssertTrue(delete.isHittable)
         close.tap()
-        XCTAssertTrue(app.segmentedControls.firstMatch.exists)
+        XCTAssertTrue(app.buttons["panel.colors"].exists)
         XCTAssertTrue(saved.isSelected)
         saved.tap()
         app.buttons["桌布"].tap()
@@ -96,7 +102,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
     func testCustomTabPreservesFeaturedColorsAndKeepsPickersOutOfOtherTabs() {
         launchShowcaseApp()
         openColors()
-        let tabs = app.segmentedControls.firstMatch
+        let tabs = app.buttons["panel.colors"]
         let navigationY = tabs.frame.minY
         app.buttons["精選"].tap()
         let featured = app.buttons["featuredPaletteOption.1"]
@@ -188,14 +194,14 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
 
     func testCarrierKeyboardDismissalPreservesDraft() {
         launchShowcaseApp()
-        app.segmentedControls.buttons["載具"].tap()
+        app.buttons["panel.carrier"].tap()
         let field = app.textFields["carrierCodeField"]
         let hide = app.buttons["dismissCarrierKeyboard"]
         let preview = control("carrierPreview")
         let before = preview.frame
         field.tap()
         XCTAssertTrue(hide.waitForExistence(timeout: 3))
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertFalse(app.buttons["panel.colors"].exists)
         XCTAssertLessThanOrEqual(field.frame.maxY, hide.frame.minY)
         if app.frame.height >= 810 {
             XCTAssertEqual(preview.frame.minY, before.minY, accuracy: 1)
@@ -212,16 +218,16 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         field.typeText("\n")
         XCTAssertTrue(hide.waitForNonExistence(timeout: 3))
         XCTAssertEqual(field.value as? String, "AB1")
-        XCTAssertTrue(app.segmentedControls.buttons["樣式"].waitForExistence(timeout: 3))
-        app.segmentedControls.buttons["樣式"].tap()
+        XCTAssertTrue(app.buttons["panel.style"].waitForExistence(timeout: 3))
+        app.buttons["panel.style"].tap()
         XCTAssertFalse(hide.exists)
-        app.segmentedControls.buttons["載具"].tap()
+        app.buttons["panel.carrier"].tap()
         XCTAssertEqual(field.value as? String, "AB1")
     }
 
     func testSetupRequiresValidCarrierAndPreservesChoicesWhenGoingBack() {
         launchShowcaseApp()
-        app.segmentedControls.buttons["載具"].tap()
+        app.buttons["panel.carrier"].tap()
         let field = app.textFields["carrierCodeField"]
         let help = app.buttons["widgetHelp"]
         field.tap()
@@ -234,10 +240,10 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         let preview = control("carrierPreview")
         XCTAssertTrue(preview.exists)
         XCTAssertLessThanOrEqual(preview.frame.maxY, field.frame.minY)
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertFalse(app.buttons["panel.colors"].exists)
         XCTAssertLessThanOrEqual(field.frame.maxY, app.buttons["dismissCarrierKeyboard"].frame.minY)
         field.typeText("\n")
-        XCTAssertTrue(app.segmentedControls.buttons["樣式"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["panel.style"].waitForExistence(timeout: 3))
         XCTAssertFalse(field.exists)
 
         selectDecoration("極簡")
@@ -247,9 +253,9 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["加入主畫面"].waitForExistence(timeout: 3))
         app.buttons["closeGuide"].tap()
         XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].isSelected)
-        app.segmentedControls.buttons["樣式"].tap()
+        app.buttons["panel.style"].tap()
         XCTAssertTrue(app.buttons["decorationOption.none"].isSelected)
-        app.segmentedControls.buttons["載具"].tap()
+        app.buttons["panel.carrier"].tap()
         XCTAssertEqual(field.value as? String, "ABC1234")
     }
 
@@ -273,7 +279,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertFalse(control("backgroundColorPicker").exists)
         app.buttons["widgetHelp"].tap()
         app.buttons["closeGuide"].tap()
-        app.segmentedControls.buttons["樣式"].tap()
+        app.buttons["panel.style"].tap()
         XCTAssertTrue(app.buttons["decorationOption.wave"].exists, "Edit style should return directly to the style choices")
     }
 
@@ -308,13 +314,13 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
 
     private func openColors() {
         if !app.buttons["wallpaperPaletteOption.0"].exists {
-            app.segmentedControls.buttons["配色"].tap()
+            app.buttons["panel.colors"].tap()
         }
     }
 
     private func selectDecoration(_ label: String) {
         if !app.buttons["decorationOption.cat"].exists {
-            app.segmentedControls.buttons["樣式"].tap()
+            app.buttons["panel.style"].tap()
         }
         let style = ["貓貓": "cat", "顏料": "wave", "極簡": "none"][label]!
         let button = app.buttons["decorationOption.\(style)"]
