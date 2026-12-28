@@ -130,10 +130,14 @@ class CarrierParityTest {
             val second = CarrierEditorViewModel(application, repository)
             val replacement = ViewModelStore().apply { put("second", second) }
             try {
-                second.updateCarrierSuffix("NEW1234")
-                delay(450)
+                assertTrue(second.state.value.restoring)
+                second.setShowsBarcodeValue(false)
                 assertEquals(1, repository.saved.size)
                 gate.complete(Unit)
+                withTimeout(5000) { while (second.state.value.restoring) delay(10) }
+                assertEquals("/ABC1234", second.state.value.settings.carrierCode)
+                assertEquals(repository.saved.last(), second.state.value.settings)
+                second.updateCarrierSuffix("NEW1234")
                 withTimeout(5000) { while (!second.state.value.widgetIsReady) delay(10) }
                 assertEquals(listOf("/XYZ5678", "/ABC1234", "/NEW1234"), repository.saved.map { it.carrierCode })
             } finally {

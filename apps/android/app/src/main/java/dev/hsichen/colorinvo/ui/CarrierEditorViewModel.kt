@@ -33,6 +33,7 @@ data class CarrierEditorState(
     val wallpaperPreview: Bitmap? = null,
     val isAnalyzingWallpaper: Boolean = false,
     val wallpaperError: Boolean = false,
+    val restoring: Boolean = false,
     val writing: Boolean = false,
     val refreshPending: Boolean = false,
     val saveError: Boolean = false,
@@ -75,13 +76,12 @@ class CarrierEditorViewModel(
         // A replacement editor can open while the previous editor is draining.
         val previous = closingWriter
         if (previous != null && !previous.isCompleted) {
-            val initial = state.value.settings
-            state.value = state.value.copy(writing = true)
+            state.value = state.value.copy(restoring = true, writing = true)
             previous.join()
             val saved = repository.load()
-            val current = state.value
-            state.value = current.copy(
-                settings = if (current.settings === initial) saved else current.settings,
+            state.value = state.value.copy(
+                restoring = false,
+                settings = saved,
                 savedSettings = saved,
                 refreshPending = repository.refreshPending,
                 writing = false,
@@ -157,6 +157,7 @@ class CarrierEditorViewModel(
     fun setShowsBarcodeValue(value: Boolean) = updateSettings { copy(showsBarcodeValue = value) }
 
     fun loadWallpaper(uri: Uri) {
+        if (state.value.restoring) return
         wallpaperJob?.cancel()
         val request = ++wallpaperRequest
         val revision = paletteRevision
@@ -193,6 +194,7 @@ class CarrierEditorViewModel(
     }
 
     private fun updateSettings(transform: CarrierSettings.() -> CarrierSettings) {
+        if (state.value.restoring) return
         val settings = state.value.settings.transform()
         if (settings == state.value.settings) return
         state.value = state.value.copy(settings = settings)
