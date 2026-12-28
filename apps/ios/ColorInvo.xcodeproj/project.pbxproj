@@ -25,6 +25,7 @@
 		7D1DCA62D6C11DD5D5C5F847 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D6D1E7C856EF7AD232FE89DF /* InfoPlist.strings */; };
 		7FAD7B647CC4791735FDBF52 /* Code39BarcodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2B20F5DD5AE3A8E5B68020 /* Code39BarcodeView.swift */; };
 		807BD22734D6A8201B194199 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FF28C2EB6F943C7612EF7F0C /* Localizable.strings */; };
+		83EA18349769DC41A3FB98E0 /* BarcodePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F02F307BBF02B927FF459 /* BarcodePalette.swift */; };
 		87144DB2203B8129385E424D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E60FD679A095710988F6C9E /* ContentView.swift */; };
 		93EC4DB9295378B794DD9CF4 /* CarrierCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A11DF4AD04EC6FA7BB2BD6 /* CarrierCode.swift */; };
 		9705398C34E4C28A94D575B9 /* StagedWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B2376DF029FB589F47C569 /* StagedWallpaper.swift */; };
@@ -37,6 +38,7 @@
 		D7EC128B1CE6E5B1129C4992 /* StagedWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B2376DF029FB589F47C569 /* StagedWallpaper.swift */; };
 		E14954B2C1BCDF758CD46336 /* CarrierSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BDCB590CA17AAFCAA3289A5 /* CarrierSettings.swift */; };
 		E34174EE6F1F473078394658 /* BarcodePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F02F307BBF02B927FF459 /* BarcodePalette.swift */; };
+		E48989FC6777F20360552F02 /* PaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0D5812E9CD5BB8F2DE2E90 /* PaletteTests.swift */; };
 		F8EC1ADA203EABA403979A00 /* ColorInvoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E694B10230223879CC7FC315 /* ColorInvoWidget.swift */; };
 		FCAF0FFE3628E7AAD92EA66A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C29623ACA8030B15F2CD0815 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -77,6 +79,7 @@
 		06D02F28A6B3B574AF4F3F8E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		095E3AD8411360B054ACB0AB /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		0BA0A795276F4F92700B1549 /* ColorInvoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorInvoApp.swift; sourceTree = "<group>"; };
+		1B0D5812E9CD5BB8F2DE2E90 /* PaletteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteTests.swift; sourceTree = "<group>"; };
 		1B2B20F5DD5AE3A8E5B68020 /* Code39BarcodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Code39BarcodeView.swift; sourceTree = "<group>"; };
 		1D32EAE07191D482043DFF71 /* CarrierWidgetKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarrierWidgetKind.swift; sourceTree = "<group>"; };
 		229D1D169BB8B49D4B39EE9F /* WallpaperProcessing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperProcessing.swift; sourceTree = "<group>"; };
@@ -192,6 +195,7 @@
 			children = (
 				B77A550FC0301FDF90AF4600 /* CarrierStorageTests.swift */,
 				9ED4D4DA673E33A33CBCB87A /* ColorInvoControlInteractionUITests.swift */,
+				1B0D5812E9CD5BB8F2DE2E90 /* PaletteTests.swift */,
 			);
 			name = ColorInvoUITests;
 			path = Sources/ColorInvoUITests;
@@ -352,9 +356,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				83EA18349769DC41A3FB98E0 /* BarcodePalette.swift in Sources */,
 				0D3C7331FA7206C354018585 /* CarrierCode.swift in Sources */,
 				3F63B610C7250B5A6C860ADF /* CarrierStorageTests.swift in Sources */,
 				1AC688412E9EFDC588A5E090 /* ColorInvoControlInteractionUITests.swift in Sources */,
+				E48989FC6777F20360552F02 /* PaletteTests.swift in Sources */,
 				D7EC128B1CE6E5B1129C4992 /* StagedWallpaper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

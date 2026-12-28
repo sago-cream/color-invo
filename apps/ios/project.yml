@@ -91,6 +91,7 @@ targets:
       - path: Sources/ColorInvoUITests
       - path: Sources/ColorInvoApp/StagedWallpaper.swift
       - path: Sources/Shared/CarrierCode.swift
+      - path: Sources/Shared/BarcodePalette.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

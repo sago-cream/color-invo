@@ -285,6 +285,7 @@ struct ContentView: View {
             }
             switch paletteSource {
             case .featured:
+                Text("精選配色").font(.headline)
                 paletteGrid(BarcodePalette.featured, source: .featured)
             case .wallpaper:
                 VStack(spacing: 0) {
@@ -312,8 +313,6 @@ struct ContentView: View {
                     .foregroundStyle(ColorInvoColor.warning)
             }
             if paletteSource == .custom && !model.savedPalettes.isEmpty {
-                Divider()
-                Text("我的配色").font(.headline)
                 paletteGrid(model.savedPalettes, source: .custom)
             }
         }
@@ -327,30 +326,42 @@ struct ContentView: View {
             backgroundColorPicker
             barColorPicker
         }
-        layout {
+        HStack {
+            Text("我的配色").font(.headline)
+            Spacer()
             if let saved = model.currentSavedPalette {
-                Text(verbatim: saved.name)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                Button(role: .destructive) { deletingPalette = true } label: {
-                    Image(systemName: "trash").frame(width: 44, height: 44)
+                Menu {
+                    Button {
+                        paletteName = saved.name
+                        namingPalette = true
+                    } label: {
+                        Label("重新命名", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) { deletingPalette = true } label: {
+                        Label("刪除配色", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title2)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .accessibilityLabel("刪除配色")
-                .accessibilityIdentifier("deletePalette")
+                .accessibilityLabel("管理配色")
+                .accessibilityValue(Text(verbatim: saved.name))
+                .accessibilityIdentifier("paletteActions")
+            } else {
+                Button {
+                    paletteName = ""
+                    namingPalette = true
+                } label: {
+                    Label("另存配色", systemImage: "bookmark")
+                        .colorInvoText(.control)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("savePalette")
             }
-            Button {
-                paletteName = model.currentSavedPalette?.name ?? ""
-                namingPalette = true
-            } label: {
-                Label(paletteActionTitle,
-                      systemImage: model.currentSavedPalette == nil ? "bookmark" : "pencil")
-                    .colorInvoText(.control)
-                    .frame(minHeight: 44)
-            }
-            .disabled(model.isAnalyzingWallpaper)
-            .accessibilityIdentifier("savePalette")
         }
+        .disabled(model.isAnalyzingWallpaper)
         .alert("刪除配色", isPresented: $deletingPalette) {
             Button("取消", role: .cancel) {}
             Button("刪除", role: .destructive) { model.deleteCurrentPalette() }
@@ -400,18 +411,19 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 8) {
             paletteStatus
             if model.hasWallpaperColors {
+                Text("桌布配色").font(.headline)
                 paletteGrid(model.wallpaperPalettes, source: .wallpaper)
             }
         }
     }
 
     private func paletteGrid(_ palettes: [BarcodePalette], source: PaletteSource) -> some View {
-        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : 3
+        let columns = dynamicTypeSize.isAccessibilitySize ? 1 : dynamicTypeSize > .large ? 2 : 3
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
             ForEach(Array(palettes.enumerated()), id: \.offset) { index, palette in
                 let selected = palette.hasSameColors(as: model.draftPalette)
                 let name = source == .custom ? Text(verbatim: palette.name)
-                    : source == .featured ? Text(LocalizedStringKey(palette.name)) : Text("配色 \(index + 1)")
+                    : source == .featured ? Text(LocalizedStringKey(palette.name)) : Text("桌布配色 \(index + 1)")
                 Button {
                     if source == .wallpaper { model.selectPalette(palette) }
                     else if !selected { model.applySavedPalette(palette) }
@@ -425,7 +437,7 @@ struct ContentView: View {
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                         name.font(.subheadline.weight(.medium))
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     }
                     .padding(4)
                     .contentShape(Rectangle())
@@ -512,11 +524,8 @@ struct ContentView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(isSelected ? ColorInvoColor.text : .clear)
-                    .frame(width: 4).padding(.vertical, 12)
-            }
-            .overlay(alignment: .bottom) { ColorInvoColor.hairline.frame(height: 1) }
+            .background(isSelected ? ColorInvoColor.text.opacity(0.09) : .clear,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -526,7 +535,8 @@ struct ContentView: View {
     }
 
     private func styleCardLabel(_ decoration: CarrierDecoration) -> some View {
-        Text(decoration.title).colorInvoText(.heading)
+        Text(decoration.title)
+            .font(.title3.weight(model.decoration == decoration ? .bold : .regular))
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -557,8 +567,6 @@ struct ContentView: View {
             CarrierWidgetContentView(
                 carrierCode: sampleCode,
                 palette: palette ?? model.draftPalette,
-                dominantColors: model.wallpaperDominantColors,
-                waveColor: model.waveColor(for: palette),
                 showsWave: decoration.showsWave,
                 showsBarcodeValue: model.showsBarcodeValue,
                 showsCat: decoration.showsCat,
@@ -593,7 +601,6 @@ struct ContentView: View {
                 .accessibilityIdentifier("applyWidget")
         }
     }
-
 }
 
 private struct PaletteColorButton: View {

@@ -289,13 +289,4 @@ enum ShowcaseColorVariant: String {
             return [BarcodePalette.logoOrange]
         }
     }
-
-    var waveColor: RGBAColor? {
-        switch self {
-        case .blue:
-            return nil
-        case .orange:
-            return BarcodePalette.logoOrange
-        }
-    }
 }

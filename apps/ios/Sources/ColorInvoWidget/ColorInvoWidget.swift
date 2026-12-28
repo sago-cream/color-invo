@@ -37,8 +37,6 @@ struct CarrierWidgetView: View {
         CarrierWidgetContentView(
             carrierCode: entry.settings.carrierCode,
             palette: entry.settings.palette,
-            dominantColors: entry.settings.wallpaperDominantColors,
-            waveColor: entry.settings.waveColor,
             showsWave: entry.settings.decoration.showsWave,
             showsBarcodeValue: entry.settings.showsBarcodeValue,
             showsCat: entry.settings.decoration.showsCat
