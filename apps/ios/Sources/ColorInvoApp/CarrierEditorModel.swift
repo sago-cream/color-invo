@@ -379,7 +379,8 @@ actor CarrierAppPipeline {
             .flatMap { try? JSONDecoder().decode([RGBAColor].self, from: $0) }
         let importedColors: [RGBAColor]
         if usesShowcaseData {
-            importedColors = settings.wallpaperDominantColors
+            importedColors = previewImage?.image.cgImage.map { WallpaperPaletteGenerator.representativeColors(from: $0) }
+                ?? settings.wallpaperDominantColors
         } else if let storedColors {
             importedColors = storedColors
         } else if let image = previewImage?.image.cgImage {
@@ -391,9 +392,12 @@ actor CarrierAppPipeline {
         } else {
             importedColors = settings.wallpaperDominantColors
         }
-        let palettes = usesShowcaseData
-            ? BarcodePalette.showcaseOptions
-            : WallpaperPaletteGenerator.palettes(from: importedColors)
+        let palettes = WallpaperPaletteGenerator.palettes(from: importedColors)
+        if usesShowcaseData, ColorInvoRuntime.showcaseColorVariant == nil, let first = palettes.first {
+            settings.palette = first
+            settings.wallpaperBasePalette = first
+            settings.wallpaperDominantColors = importedColors
+        }
 
         return CarrierEditorSnapshot(
             settings: settings,

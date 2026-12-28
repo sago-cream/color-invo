@@ -108,20 +108,6 @@ struct BarcodePalette: Codable, Equatable, Sendable {
         backgroundColor: RGBAColor(hex: 0xFFE4D9)
     )
 
-    static let showcaseOptions = [
-        BarcodePalette(
-            name: "桌布對比",
-            barColor: RGBAColor(hex: 0x073B4C),
-            backgroundColor: RGBAColor(hex: 0xECFBF5)
-        ),
-        BarcodePalette(
-            name: "桌布柔光",
-            barColor: RGBAColor(hex: 0x102F5A),
-            backgroundColor: RGBAColor(hex: 0xF1F6FF)
-        ),
-        showcase
-    ]
-
     static let showcaseSourceColors = [
         RGBAColor(hex: 0x59BAC9),
         RGBAColor(hex: 0xFFB876),
