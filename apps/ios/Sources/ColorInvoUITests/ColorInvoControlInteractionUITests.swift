@@ -16,22 +16,29 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         launchShowcaseApp()
         perform(.palette(1))
         let background = control("backgroundColorPicker")
-        let anchor = background.frame.minY
+        XCTAssertFalse(background.exists)
+        XCTAssertFalse(app.buttons["savePalette"].exists)
         app.buttons["精選"].tap()
-        XCTAssertEqual(background.frame.minY, anchor, accuracy: 1)
+        XCTAssertFalse(background.exists)
         app.buttons["桌布"].tap()
         let toggle = app.switches["showWallpaper"]
+        let change = app.buttons["importWallpaperButton"]
+        XCTAssertLessThanOrEqual(change.frame.maxY, toggle.frame.minY)
+        XCTAssertGreaterThan(toggle.frame.width, app.frame.width * 0.8)
+        XCTAssertLessThanOrEqual(toggle.frame.maxY, app.buttons["wallpaperPaletteOption.0"].frame.minY)
         let initial = toggle.value as? String
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertNotEqual(toggle.value as? String, initial)
         let save = app.buttons["savePalette"]
-        XCTAssertFalse(app.buttons["deletePalette"].exists)
-        if !save.exists {
-            app.buttons["我的配色"].tap()
+        app.buttons["自訂"].tap()
+        XCTAssertTrue(background.waitForExistence(timeout: 3))
+        let anchor = background.frame.minY
+        if app.buttons["deletePalette"].exists {
             app.buttons["deletePalette"].tap()
             app.alerts.buttons["刪除"].tap()
-            app.buttons["桌布"].tap()
         }
+        let savedItems = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "savedPaletteOption."))
+        let originalCount = savedItems.count
         let name = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "配色名稱")).firstMatch
         for text in ["Ocean", " 2"] {
             save.tap()
@@ -46,21 +53,48 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         let restored = app.switches["showWallpaper"]
         restored.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(restored.value as? String, initial)
-        app.buttons["我的配色"].tap()
+        app.buttons["自訂"].tap()
         XCTAssertEqual(background.frame.minY, anchor, accuracy: 1)
         let saved = app.buttons["savedPaletteOption.0"]
         scrollToHittable(saved)
+        XCTAssertEqual(savedItems.count, originalCount + 1)
         XCTAssertEqual(saved.label, "Ocean 2")
         saved.tap()
         app.buttons["桌布"].tap()
         XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].waitForSelection(timeout: 3))
         XCTAssertFalse(app.buttons["deletePalette"].exists)
-        app.buttons["我的配色"].tap()
+        app.buttons["自訂"].tap()
         scrollToHittable(app.buttons["savePalette"])
         app.buttons["deletePalette"].tap()
         app.alerts.buttons["刪除"].tap()
+        XCTAssertTrue(app.buttons["自訂"].isSelected)
+        XCTAssertTrue(background.isHittable)
+        // Other saved colors may move into slot zero after deletion.
+        XCTAssertTrue(app.buttons["deletePalette"].waitForNonExistence(timeout: 3))
+        XCTAssertEqual(app.buttons["savePalette"].label, "另存配色")
+        XCTAssertEqual(savedItems.count, originalCount)
         app.buttons["桌布"].tap()
         XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].isSelected)
+    }
+
+    func testCustomTabPreservesFeaturedColorsAndKeepsPickersOutOfOtherTabs() {
+        launchShowcaseApp()
+        openColors()
+        let tabs = app.segmentedControls.firstMatch
+        let navigationY = tabs.frame.minY
+        app.buttons["精選"].tap()
+        let featured = app.buttons["featuredPaletteOption.1"]
+        featured.tap()
+        XCTAssertTrue(featured.waitForSelection(timeout: 3))
+        app.buttons["自訂"].tap()
+        assertCoreControlsHittable()
+        XCTAssertEqual(tabs.frame.minY, navigationY, accuracy: 1)
+        app.buttons["桌布"].tap()
+        XCTAssertFalse(control("barColorPicker").exists)
+        XCTAssertFalse(app.buttons["resetWallpaperPaletteButton"].exists)
+        app.buttons["精選"].tap()
+        XCTAssertTrue(featured.isSelected)
+        XCTAssertTrue(app.buttons["featuredPaletteOption.0"].exists)
     }
 
     func testWallpaperPaletteControlsStayInteractiveAcrossStyles() {
@@ -73,7 +107,9 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
                 perform(.palette(index))
             }
 
+            app.buttons["自訂"].tap()
             assertCoreControlsHittable()
+            app.buttons["桌布"].tap()
         }
     }
 
@@ -86,11 +122,13 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
             perform(.palette(0))
             perform(.palette(2))
 
+            app.buttons["自訂"].tap()
             let picker = control(identifier)
             XCTAssertTrue(picker.waitForExistence(timeout: 3), "\(identifier) should exist")
             scrollToHittable(picker)
             XCTAssertTrue(picker.isHittable, "\(identifier) should remain hittable")
             picker.tap()
+            XCTAssertTrue(control("paletteColorSheet").waitForExistence(timeout: 5), app.debugDescription)
 
             app.terminate()
         }
@@ -216,7 +254,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, originalValue, "Tapping the native switch should toggle exactly once")
         XCTAssertTrue(app.buttons["decorationOption.wave"].isSelected)
         openColors()
-        XCTAssertTrue(control("backgroundColorPicker").exists)
+        XCTAssertFalse(control("backgroundColorPicker").exists)
         app.buttons["widgetHelp"].tap()
         app.buttons["closeGuide"].tap()
         app.segmentedControls.buttons["樣式"].tap()
