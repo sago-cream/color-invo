@@ -4,9 +4,17 @@
 
 Use the OnTrack-style **review preparation PR → test the distributed candidate → approve publication** path for app releases. The independently Git-connected Vercel website continues to deploy through its existing integration. Its existing `Production` environment is separate from `release-production`.
 
+### Internal iOS iteration
+
+While an iOS-only version is prepared and untagged, merge one reviewed app PR into main. Its checks run the palette tests and UI coverage for setup, saved colors and Apply/Revert. Metadata-only PRs run Linux checks. A main push changing the iOS app automatically signs and distributes the same version with a fresh build number. No second preparation PR is needed. Test-only changes under ColorInvoUITests do not trigger distribution. Use `[skip testflight]` in the merge subject for debug-only changes. Keep preparation changes separate from app changes.
+
+Run `IOS_TEST_SCOPE=smoke scripts/ios-check.sh --test` locally or use `bun run ios:test` for the full suite. A manual Release checks run on main also runs the full suite. The candidate manifest records the actual merge SHA. The preparation SHA identifies the reviewed version baseline. Review final bilingual notes on main before publication, including changes since that baseline.
+
+### New versions and publication
+
 1. Main pushes open/update the Release preparation PR with the next version and bilingual notes. Dispatch **Release preparation** manually on main to choose a different version or Android/both platforms. Review and edit `release/notes/en-US.txt` and `release/notes/zh-TW.txt` to remove TODOs and internal changes, then merge.
-2. **Release candidate** verifies the release tools, builds/tests iOS and runs the selected Android verification. It allocates store build numbers, signs and archives once, seals artifact inventories, and uploads the same IPA/AAB to internal TestFlight/Play. Test the distributed candidate. Do not dispatch from an unreviewed branch.
-3. Run **Release publication** from main with the successful candidate run ID and latest attempt. Verify and approve the `release-production` environment. It checks artifact provenance and the candidate manifest before using the exact tested iOS build for App Review and/or the exact internal Android version for Play production. Publication does not rebuild. Apple releases after review.
+2. **Release candidate** verifies the release tools, archives iOS and runs the selected Android verification. It allocates store build numbers, signs and archives once, seals artifact inventories, and uploads the same IPA/AAB to internal TestFlight/Play. Test the distributed candidate. Do not dispatch from an unreviewed branch.
+3. Run **Release publication** from main with the successful candidate run ID and latest attempt. The full iOS simulator suite must pass on the selected candidate SHA before production approval. Verify and approve the `release-production` environment. It checks artifact provenance and the candidate manifest before using the exact tested iOS build for App Review and/or the exact internal Android version for Play production. Publication does not rebuild. Apple releases after review.
 4. The GitHub Release and `release/vX.Y.Z` tag record the binary source SHA, metadata revision and localized notes after all selected store submissions succeed. Store reviews can still be pending.
 
 Use `bun run release:doctor` to check account configuration (names only). Configure GitHub Actions to create PRs; the preparation workflow explicitly dispatches the release checks and Android checks since bot-created pull requests don't trigger those checks automatically. Keep candidate environments restricted to main. Restrict `release-production` to main with a reviewer; no release credentials in PR workflows.
