@@ -34,9 +34,12 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         app.buttons["自訂"].tap()
         XCTAssertTrue(background.waitForExistence(timeout: 3))
         let anchor = background.frame.minY
-        if app.buttons["paletteActions"].exists {
-            app.buttons["paletteActions"].tap()
-            app.buttons["刪除配色"].tap()
+        let delete = app.buttons["deletePalette"]
+        let close = app.buttons["closePaletteActions"]
+        let saved = app.buttons["savedPaletteOption.0"]
+        if !save.exists {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND selected == true", "savedPaletteOption.")).firstMatch.tap()
+            delete.tap()
             app.alerts.buttons["刪除"].tap()
         }
         let savedItems = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "savedPaletteOption."))
@@ -46,8 +49,9 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
             if text == "Ocean" {
                 save.tap()
             } else {
-                app.buttons["paletteActions"].tap()
-                app.buttons["重新命名"].tap()
+                saved.tap()
+                XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+                app.buttons["renamePalette"].tap()
             }
             XCTAssertTrue(name.waitForExistence(timeout: 10), app.debugDescription)
             name.typeText(text)
@@ -62,23 +66,27 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertEqual(restored.value as? String, initial)
         app.buttons["自訂"].tap()
         XCTAssertEqual(background.frame.minY, anchor, accuracy: 1)
-        let saved = app.buttons["savedPaletteOption.0"]
         scrollToHittable(saved)
         XCTAssertEqual(savedItems.count, originalCount + 1)
         XCTAssertEqual(saved.label, "Ocean 2")
         saved.tap()
+        XCTAssertTrue(delete.isHittable)
+        close.tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.exists)
+        XCTAssertTrue(saved.isSelected)
+        saved.tap()
         app.buttons["桌布"].tap()
         XCTAssertTrue(app.buttons["wallpaperPaletteOption.1"].waitForSelection(timeout: 3))
-        XCTAssertFalse(app.buttons["paletteActions"].exists)
+        XCTAssertFalse(delete.exists)
         app.buttons["自訂"].tap()
-        scrollToHittable(app.buttons["paletteActions"])
-        app.buttons["paletteActions"].tap()
-        app.buttons["刪除配色"].tap()
+        XCTAssertFalse(delete.exists)
+        saved.tap()
+        delete.tap()
         app.alerts.buttons["刪除"].tap()
         XCTAssertTrue(app.buttons["自訂"].isSelected)
         XCTAssertTrue(background.isHittable)
         // Other saved colors may move into slot zero after deletion.
-        XCTAssertTrue(app.buttons["paletteActions"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(delete.waitForNonExistence(timeout: 3))
         XCTAssertEqual(app.buttons["savePalette"].label, "另存配色")
         XCTAssertEqual(savedItems.count, originalCount)
         app.buttons["桌布"].tap()
