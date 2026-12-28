@@ -55,7 +55,7 @@ struct ContentView: View {
         .tint(ColorInvoColor.primary)
         .task {
             guard !loaded else { return }
-            await model.start()
+            guard await model.start(), !Task.isCancelled else { return }
             panel = model.isValid ? (model.canCreateSettings ? .style : .colors) : .carrier
             paletteSource = model.draftPalette.meetsCommercialGuidance ? (model.hasWallpaperColors ? .wallpaper : .featured) : .custom
             loaded = true

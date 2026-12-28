@@ -170,6 +170,18 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["decorationOption.none"].isSelected)
     }
 
+    func testEmbeddedSlashCannotBecomeAnotherCarrier() {
+        launchShowcaseApp()
+        app.segmentedControls.buttons["載具"].tap()
+        let field = app.textFields["carrierCodeField"]
+        XCTAssertTrue(field.isEnabled)
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        field.typeText("AB/C1234")
+        XCTAssertEqual(field.value as? String, "AB/C1234")
+        XCTAssertFalse(control("carrierPreview").exists)
+    }
+
     func testCarrierKeyboardDismissalPreservesDraft() {
         launchShowcaseApp()
         app.segmentedControls.buttons["載具"].tap()

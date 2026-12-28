@@ -14,9 +14,10 @@ struct CarrierCode: Equatable {
     }
 
     static func normalize(_ rawValue: String) -> String {
-        rawValue
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .uppercased()
+        let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Unicode case conversion can turn one invalid character into several valid letters.
+        guard trimmed.utf8.allSatisfy({ $0 < 128 }) else { return trimmed }
+        return trimmed.uppercased()
     }
 
     static func isValid(_ value: String) -> Bool {

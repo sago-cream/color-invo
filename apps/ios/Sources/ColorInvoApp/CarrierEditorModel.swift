@@ -66,7 +66,6 @@ final class CarrierEditorModel: ObservableObject {
     private var wallpaperTask: Task<Void, Never>?
     private var wallpaperRequestID = UUID()
     private var hasLoadedInitialState = false
-    private var isLoadingInitialState = false
     private var paletteRevision = 0
 
     init(pipeline: CarrierAppPipeline = CarrierAppPipeline()) {
@@ -129,20 +128,11 @@ final class CarrierEditorModel: ObservableObject {
         carrierSuffix.count > 7 || carrierSuffix.range(of: #"[^0-9A-Z+.-]"#, options: .regularExpression) != nil
     }
 
-    func start() async {
-        guard !hasLoadedInitialState, !isLoadingInitialState else {
-            return
-        }
-
-        isLoadingInitialState = true
-        defer {
-            isLoadingInitialState = false
-        }
-
+    func start() async -> Bool {
+        if hasLoadedInitialState { return true }
         let snapshot = await pipeline.loadInitialSnapshot()
-        guard !Task.isCancelled else {
-            return
-        }
+        guard !Task.isCancelled else { return false }
+        if hasLoadedInitialState { return true }
 
         apply(snapshot)
         if !ColorInvoRuntime.showcaseDataEnabled,
@@ -151,11 +141,12 @@ final class CarrierEditorModel: ObservableObject {
             restore(draft)
         }
         hasLoadedInitialState = true
+        return true
     }
 
     func updateCarrierSuffix(_ newValue: String) {
-        let suffix = CarrierCode.normalize(newValue)
-            .replacingOccurrences(of: "/", with: "")
+        let input = CarrierCode.normalize(newValue)
+        let suffix = input.hasPrefix("/") ? String(input.dropFirst()) : input
         let nextCode = suffix.isEmpty ? "" : "/\(suffix)"
         guard draftCode != nextCode else {
             return
