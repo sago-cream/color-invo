@@ -351,7 +351,7 @@ struct ContentView: View {
     @ViewBuilder
     private var wallpaperToggle: some View {
         if model.wallpaperPreviewImage != nil {
-            Toggle("顯示桌布", isOn: $model.showsWallpaper)
+            Toggle("預覽桌布", isOn: $model.showsWallpaper)
                 .colorInvoText(.control)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
