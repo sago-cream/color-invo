@@ -326,10 +326,16 @@ final class CarrierEditorModel: ObservableObject {
             return
         }
 
+        do {
+            try result.staged?.commit()
+        } catch {
+            showWallpaperFailure(requestID: requestID)
+            return
+        }
         showsWallpaper = true
         wallpaperPreviewImage = result.previewImage
         importedColors = result.sourceColors
-        if let data = try? JSONEncoder().encode(importedColors) {
+        if !ColorInvoRuntime.showcaseDataEnabled, let data = try? JSONEncoder().encode(importedColors) {
             UserDefaults.standard.set(data, forKey: "importedWallpaperColors")
         }
         wallpaperDominantColors = result.sourceColors
@@ -366,7 +372,8 @@ struct CarrierEditorSnapshot: Sendable {
 }
 
 struct WallpaperPipelineResult: Sendable {
-    let previewImage: WallpaperPreviewImage?
+    let previewImage: WallpaperPreviewImage
+    let staged: StagedWallpaper?
     let sourceColors: [RGBAColor]
     let palettes: [BarcodePalette]
 }
@@ -407,11 +414,6 @@ actor CarrierAppPipeline {
             return nil
         }
 
-        return WallpaperPipelineResult(
-            previewImage: WallpaperPreviewStore.savePreviewData(analysis.previewData),
-            sourceColors: analysis.sourceColors,
-            palettes: analysis.palettes
-        )
+        return WallpaperPreviewStore.stage(analysis)
     }
-
 }
