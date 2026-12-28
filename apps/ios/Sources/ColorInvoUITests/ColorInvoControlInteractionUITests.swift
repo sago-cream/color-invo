@@ -124,6 +124,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
             scrollToHittable(picker)
             XCTAssertTrue(picker.isHittable, "\(identifier) should remain hittable")
             picker.tap()
+            XCTAssertTrue(control("paletteColorSheet").waitForExistence(timeout: 5), app.debugDescription)
 
             app.terminate()
         }

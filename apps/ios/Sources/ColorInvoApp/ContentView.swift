@@ -297,16 +297,17 @@ struct ContentView: View {
             case .custom:
                 customColors
             }
-            if paletteSource != .custom && !model.draftPalette.meetsCommercialGuidance {
-                contrastWarning
+            if !model.draftPalette.meetsCommercialGuidance {
+                Text(LocalizedStringKey(model.draftPalette.standardMessage))
+                    .font(.callout)
+                    .foregroundStyle(ColorInvoColor.warning)
+            }
+            if paletteSource == .custom && !model.savedPalettes.isEmpty {
+                Divider()
+                Text("我的配色").font(.headline)
+                paletteGrid(model.savedPalettes, source: .custom)
             }
         }
-    }
-
-    private var contrastWarning: some View {
-        Text(LocalizedStringKey(model.draftPalette.standardMessage))
-            .font(.callout)
-            .foregroundStyle(ColorInvoColor.warning)
     }
 
     @ViewBuilder
@@ -316,9 +317,6 @@ struct ContentView: View {
         layout {
             backgroundColorPicker
             barColorPicker
-        }
-        if !model.draftPalette.meetsCommercialGuidance {
-            contrastWarning
         }
         layout {
             if let saved = model.currentSavedPalette {
@@ -348,11 +346,6 @@ struct ContentView: View {
             Button("取消", role: .cancel) {}
             Button("刪除", role: .destructive) { model.deleteCurrentPalette() }
         } message: { Text(verbatim: model.currentSavedPalette?.name ?? "") }
-        if !model.savedPalettes.isEmpty {
-            Divider()
-            Text("我的配色").font(.headline)
-            paletteGrid(model.savedPalettes, source: .custom)
-        }
     }
 
     @ViewBuilder
@@ -467,50 +460,13 @@ struct ContentView: View {
     }
 
     private var backgroundColorPicker: some View {
-        compactColorPicker(
-            title: "背景",
-            color: Binding(
-                get: { model.draftPalette.backgroundColor.color },
-                set: { color in
-                    model.updateBackgroundColor(color)
-                }
-            )
-        )
+        PaletteColorButton(title: "背景", identifier: "backgroundColorPicker",
+                           color: model.draftPalette.backgroundColor, update: model.updateBackgroundColor)
     }
 
     private var barColorPicker: some View {
-        compactColorPicker(
-            title: "條碼",
-            color: Binding(
-                get: { model.draftPalette.barColor.color },
-                set: { color in
-                    model.updateBarColor(color)
-                }
-            )
-        )
-    }
-
-    private func compactColorPicker(
-        title: String,
-        color: Binding<Color>
-    ) -> some View {
-        let identifier = title == "背景" ? "backgroundColorPicker" : "barColorPicker"
-
-        return ColorPicker(selection: color, supportsOpacity: false) {
-            Text(LocalizedStringKey(title))
-        }
-            .colorInvoText(.control)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 52)
-            .background(ColorInvoColor.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(ColorInvoColor.hairline, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .accessibilityIdentifier(identifier)
+        PaletteColorButton(title: "條碼", identifier: "barColorPicker",
+                           color: model.draftPalette.barColor, update: model.updateBarColor)
     }
 
     private var showsBarcodeValueBinding: Binding<Bool> {
@@ -642,6 +598,66 @@ struct ContentView: View {
         }
     }
 
+}
+
+private struct PaletteColorButton: View {
+    let title: LocalizedStringKey
+    let identifier: String
+    let color: RGBAColor
+    let update: (Color) -> Void
+    @State private var presented = false
+
+    var body: some View {
+        Button { presented = true } label: {
+            HStack {
+                Text(title).colorInvoText(.control)
+                Spacer()
+                Circle().fill(color.color)
+                    .overlay(Circle().strokeBorder(ColorInvoColor.hairline, lineWidth: 1))
+                    .frame(width: 28, height: 28)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 52)
+            .background(ColorInvoColor.surface, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ColorInvoColor.hairline))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityValue(Text(verbatim: color.hexString))
+        .sheet(isPresented: $presented) {
+            PalettePicker(initialColor: color.color, update: update)
+                .presentationDetents([.height(540), .large])
+        }
+    }
+}
+
+private struct PalettePicker: UIViewControllerRepresentable {
+    let initialColor: Color
+    let update: (Color) -> Void
+
+    func makeUIViewController(context: Context) -> UIColorPickerViewController {
+        let picker = UIColorPickerViewController()
+        picker.supportsAlpha = false
+        picker.selectedColor = UIColor(initialColor)
+        picker.delegate = context.coordinator
+        picker.view.accessibilityIdentifier = "paletteColorSheet"
+        return picker
+    }
+
+    func updateUIViewController(_ picker: UIColorPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(update: update) }
+
+    final class Coordinator: NSObject, UIColorPickerViewControllerDelegate {
+        let update: (Color) -> Void
+        init(update: @escaping (Color) -> Void) { self.update = update }
+
+        func colorPickerViewController(_ viewController: UIColorPickerViewController,
+                                       didSelect color: UIColor, continuously: Bool) {
+            update(Color(uiColor: color))
+        }
+    }
 }
 
 private struct ApplyButtonStyle: ButtonStyle {
