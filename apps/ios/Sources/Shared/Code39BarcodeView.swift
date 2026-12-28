@@ -183,7 +183,7 @@ struct CarrierWidgetContentView: View {
     var showsWave = true
     var showsBarcodeValue = true
     var showsCat = false
-    var emptyStateText = "開啟 App 儲存載具"
+    var emptyStateText: LocalizedStringKey = "開啟 App 儲存載具"
 
     var body: some View {
         ZStack {
@@ -859,7 +859,8 @@ private struct CarrierBarcodeValueOverlay: View {
     }
 
     var body: some View {
-        Text(value)
+        Text(verbatim: value)
+            .accessibilityHidden(true)
             .font(.system(.caption, design: .monospaced, weight: .bold))
             .fontWidth(.condensed)
             .foregroundStyle(palette.backgroundColor.color)

@@ -170,6 +170,16 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["decorationOption.none"].isSelected)
     }
 
+    func testEnglishCarrierAndWallpaperLabels() {
+        launchShowcaseApp(language: "en")
+        XCTAssertEqual(app.buttons["decorationOption.cat"].label, "Cat")
+        XCTAssertTrue(control("carrierPreview").label.contains("Carrier barcode /AB1"))
+        app.segmentedControls.buttons["Colors"].tap()
+        let picker = control("importWallpaperButton")
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        XCTAssertTrue(picker.label.contains("Change wallpaper"))
+    }
+
     func testEmbeddedSlashCannotBecomeAnotherCarrier() {
         launchShowcaseApp()
         app.segmentedControls.buttons["載具"].tap()
@@ -273,10 +283,10 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["decorationOption.wave"].exists, "Edit style should return directly to the style choices")
     }
 
-    private func launchShowcaseApp() {
+    private func launchShowcaseApp(language: String = "zh-Hant") {
         app?.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--showcase-data", "-AppleLanguages", "(zh-Hant)"]
+        app.launchArguments = ["--showcase-data", "-AppleLanguages", "(\(language))"]
         app.launchEnvironment["COLORINVO_SHOWCASE_DATA"] = "1"
         app.launch()
 

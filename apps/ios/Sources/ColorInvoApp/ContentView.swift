@@ -36,6 +36,10 @@ struct ContentView: View {
     }
 #endif
 
+    private var paletteActionTitle: LocalizedStringKey {
+        model.currentSavedPalette == nil ? "另存配色" : "重新命名"
+    }
+
     var body: some View {
         Group {
 #if DEBUG
@@ -62,7 +66,7 @@ struct ContentView: View {
         }
         .onChange(of: model.draftSettings) { _, _ in model.persistDraft() }
         .onChange(of: panel) { _, _ in carrierFieldFocused = false }
-        .alert(model.currentSavedPalette == nil ? "另存配色" : "重新命名", isPresented: $namingPalette) {
+        .alert(paletteActionTitle, isPresented: $namingPalette) {
             TextField("配色名稱", text: $paletteName)
             Button("取消", role: .cancel) {}
             Button("儲存") {
@@ -339,7 +343,7 @@ struct ContentView: View {
                 paletteName = model.currentSavedPalette?.name ?? ""
                 namingPalette = true
             } label: {
-                Label(model.currentSavedPalette == nil ? "另存配色" : "重新命名",
+                Label(paletteActionTitle,
                       systemImage: model.currentSavedPalette == nil ? "bookmark" : "pencil")
                     .colorInvoText(.control)
                     .frame(minHeight: 44)
@@ -372,7 +376,7 @@ struct ContentView: View {
                         .font(.title2)
                         .frame(width: 48, height: 48)
                 }
-                Text(model.wallpaperPreviewImage == nil ? "匯入桌布" : "更換桌布")
+                Text(model.wallpaperPreviewImage == nil ? LocalizedStringKey("匯入桌布") : "更換桌布")
                     .colorInvoText(.control)
                 Spacer()
                 Image(systemName: "chevron.right")
