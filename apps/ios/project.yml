@@ -89,6 +89,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/ColorInvoUITests
+      - path: Sources/Shared/BarcodePalette.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

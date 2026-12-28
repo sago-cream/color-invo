@@ -14,7 +14,7 @@
 "更換桌布" = "Change wallpaper";
 "調整樣式" = "Edit style";
 "編輯載具" = "Edit carrier";
-"配色 %lld" = "Palette %lld";
+"桌布配色 %lld" = "Wallpaper %lld";
 "貓貓" = "Cat";
 "顏料" = "Paint";
 "極簡" = "Minimal";
@@ -64,3 +64,5 @@
 "海鹽" = "Sea salt";
 "蜂蜜" = "Honey";
 "紫藤" = "Wisteria";
+"精選配色" = "Featured palettes";
+"管理配色" = "Manage palette";

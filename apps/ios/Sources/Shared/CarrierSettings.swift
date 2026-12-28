@@ -19,7 +19,6 @@ struct CarrierSettings: Codable, Equatable, Sendable {
     var palette: BarcodePalette
     var wallpaperBasePalette: BarcodePalette?
     var wallpaperDominantColors: [RGBAColor]
-    var waveColor: RGBAColor?
     var decoration: CarrierDecoration
     var showsBarcodeValue: Bool
 
@@ -42,7 +41,6 @@ struct CarrierSettings: Codable, Equatable, Sendable {
         palette: BarcodePalette = .classic,
         wallpaperBasePalette: BarcodePalette? = nil,
         wallpaperDominantColors: [RGBAColor] = [],
-        waveColor: RGBAColor? = nil,
         decoration: CarrierDecoration = .cat,
         showsBarcodeValue: Bool = true
     ) {
@@ -50,7 +48,6 @@ struct CarrierSettings: Codable, Equatable, Sendable {
         self.palette = palette
         self.wallpaperBasePalette = wallpaperBasePalette
         self.wallpaperDominantColors = Array(wallpaperDominantColors.prefix(3))
-        self.waveColor = waveColor
         self.decoration = decoration
         self.showsBarcodeValue = showsBarcodeValue
     }
@@ -68,7 +65,6 @@ struct CarrierSettings: Codable, Equatable, Sendable {
         wallpaperDominantColors = try container
             .decodeIfPresent([RGBAColor].self, forKey: .wallpaperDominantColors)
             ?? []
-        waveColor = try container.decodeIfPresent(RGBAColor.self, forKey: .waveColor)
         if let savedDecoration = try container.decodeIfPresent(
             CarrierDecoration.self,
             forKey: .decoration
@@ -92,7 +88,6 @@ struct CarrierSettings: Codable, Equatable, Sendable {
         try container.encode(palette, forKey: .palette)
         try container.encodeIfPresent(wallpaperBasePalette, forKey: .wallpaperBasePalette)
         try container.encode(wallpaperDominantColors, forKey: .wallpaperDominantColors)
-        try container.encodeIfPresent(waveColor, forKey: .waveColor)
         try container.encode(decoration, forKey: .decoration)
         try container.encode(showsBarcodeValue, forKey: .showsBarcodeValue)
     }
@@ -106,7 +101,6 @@ struct CarrierSettings: Codable, Equatable, Sendable {
         case showsWave
         case wallpaperBasePalette
         case wallpaperDominantColors
-        case waveColor
     }
 }
 
