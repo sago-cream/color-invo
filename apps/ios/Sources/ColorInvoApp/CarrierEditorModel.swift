@@ -15,7 +15,6 @@ final class CarrierEditorModel: ObservableObject {
     @Published private(set) var wallpaperPreviewImage: WallpaperPreviewImage?
     @Published private(set) var wallpaperPalettes: [BarcodePalette] = []
     @Published private(set) var wallpaperDominantColors: [RGBAColor] = []
-    @Published private(set) var waveColor: RGBAColor?
     @Published private(set) var wallpaperStatusText: String?
     @Published private(set) var isAnalyzingWallpaper = false
     @Published private(set) var decoration: CarrierDecoration = .cat
@@ -99,17 +98,9 @@ final class CarrierEditorModel: ObservableObject {
             palette: draftPalette,
             wallpaperBasePalette: wallpaperBasePalette,
             wallpaperDominantColors: wallpaperDominantColors,
-            waveColor: waveColor,
             decoration: decoration,
             showsBarcodeValue: showsBarcodeValue
         )
-    }
-
-    func waveColor(for palette: BarcodePalette?) -> RGBAColor? {
-        if let palette, let index = wallpaperPalettes.firstIndex(of: palette) {
-            return importedColors.indices.contains(index) ? importedColors[index] : importedColors.first
-        }
-        return waveColor
     }
 
     var hasWallpaperColors: Bool {
@@ -172,7 +163,6 @@ final class CarrierEditorModel: ObservableObject {
         wallpaperBasePalette = palette
         draftPalette = palette
         wallpaperDominantColors = importedColors
-        waveColor = waveColor(for: palette)
         paletteRevision += 1
     }
 
@@ -257,19 +247,12 @@ final class CarrierEditorModel: ObservableObject {
                 : snapshot.wallpaperPalettes.first)
         var normalizedSettings = snapshot.settings
         normalizedSettings.wallpaperBasePalette = inferredBasePalette
-        if let selectedPaletteIndex = inferredBasePalette.flatMap({
-            snapshot.wallpaperPalettes.firstIndex(of: $0)
-        }), snapshot.settings.wallpaperDominantColors.indices.contains(selectedPaletteIndex) {
-            normalizedSettings.waveColor = snapshot.settings.wallpaperDominantColors[selectedPaletteIndex]
-        }
-
         savedSettings = normalizedSettings
         draftCode = normalizedSettings.carrierCode
         draftPalette = normalizedSettings.palette
         wallpaperBasePalette = inferredBasePalette
         paletteRevision = 0
         wallpaperDominantColors = normalizedSettings.wallpaperDominantColors
-        waveColor = normalizedSettings.waveColor
         decoration = normalizedSettings.decoration
         showsBarcodeValue = normalizedSettings.showsBarcodeValue
         wallpaperPreviewImage = snapshot.previewImage
@@ -291,7 +274,6 @@ final class CarrierEditorModel: ObservableObject {
     var hasEdits: Bool {
         draftCode != savedSettings.carrierCode || !draftPalette.hasSameColors(as: savedSettings.palette)
             || decoration != savedSettings.decoration || showsBarcodeValue != savedSettings.showsBarcodeValue
-            || waveColor != savedSettings.waveColor
     }
 
     func revert() {
@@ -311,7 +293,6 @@ final class CarrierEditorModel: ObservableObject {
         draftPalette = settings.palette
         decoration = settings.decoration
         showsBarcodeValue = settings.showsBarcodeValue
-        waveColor = settings.waveColor
         wallpaperBasePalette = settings.wallpaperBasePalette
         wallpaperDominantColors = settings.wallpaperDominantColors
         paletteRevision += 1
@@ -343,7 +324,6 @@ final class CarrierEditorModel: ObservableObject {
         }
         wallpaperDominantColors = result.sourceColors
         wallpaperPalettes = result.palettes
-        waveColor = result.sourceColors.first
         wallpaperStatusText = nil
         isAnalyzingWallpaper = false
 
@@ -391,7 +371,6 @@ actor CarrierAppPipeline {
             settings.palette = showcaseColorVariant.palette
             settings.wallpaperBasePalette = showcaseColorVariant.palette
             settings.wallpaperDominantColors = showcaseColorVariant.sourceColors
-            settings.waveColor = showcaseColorVariant.waveColor
         }
         let previewImage = usesShowcaseData
             ? WallpaperPreviewStore.showcaseImage()
@@ -422,5 +401,4 @@ actor CarrierAppPipeline {
             palettes: analysis.palettes
         )
     }
-
 }

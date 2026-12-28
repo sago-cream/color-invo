@@ -14,6 +14,17 @@ struct BarcodePalette: Codable, Equatable, Sendable {
         barColor.hexString == other.barColor.hexString && backgroundColor.hexString == other.backgroundColor.hexString
     }
 
+    // Paint is part of the displayed palette, independent of the last imported image.
+    var paintColor: RGBAColor {
+        let paper = backgroundColor.hueSaturationBrightness
+        guard paper.saturation > 0.035 else {
+            return backgroundColor.mixed(with: barColor, amount: 0.44)
+        }
+        let pigment = RGBAColor(hue: paper.hue, saturation: min(0.85, paper.saturation * 2.5),
+                                brightness: paper.brightness)
+        return pigment.mixed(with: barColor, amount: 0.22)
+    }
+
     var meetsCommercialGuidance: Bool {
         backgroundScannerReflectance >= Self.minimumBackgroundReflectance
             && barScannerReflectance <= backgroundScannerReflectance / 2

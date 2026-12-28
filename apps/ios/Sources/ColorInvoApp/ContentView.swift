@@ -553,8 +553,6 @@ struct ContentView: View {
             CarrierWidgetContentView(
                 carrierCode: sampleCode,
                 palette: palette ?? model.draftPalette,
-                dominantColors: model.wallpaperDominantColors,
-                waveColor: model.waveColor(for: palette),
                 showsWave: decoration.showsWave,
                 showsBarcodeValue: model.showsBarcodeValue,
                 showsCat: decoration.showsCat,
@@ -589,7 +587,6 @@ struct ContentView: View {
                 .accessibilityIdentifier("applyWidget")
         }
     }
-
 }
 
 private struct PaletteColorButton: View {
