@@ -10,6 +10,13 @@ class CarrierCodeTest {
         assertEquals("/ABC1234", CarrierCode.fromSuffix(" abc1234 "))
     }
 
+    @Test fun onlyAnOptionalLeadingSlashAndAsciiCaseAreNormalized() {
+        assertEquals("/AB+-.12", CarrierCode.fromSuffix(" /ab+-.12 "))
+        for (input in listOf("AB/C1234", "//ABC1234", "ABß123", "ABı1234")) {
+            assertFalse(input, CarrierCode.isValid(CarrierCode.fromSuffix(input)))
+        }
+    }
+
     @Test fun acceptsTaiwanCarrierAlphabet() {
         assertTrue(CarrierCode.isValid("/A1+-.Z9"))
     }
