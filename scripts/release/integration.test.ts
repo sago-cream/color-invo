@@ -1,5 +1,6 @@
 import {
     cpSync,
+    existsSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -82,22 +83,24 @@ test('preparation workflow accepts an omitted version and rejects a reused versi
             '-m',
             'feat(trains): show cancellations (#58)',
         ]);
-        const invocation = readFileSync(
-            '.github/workflows/release-prepare.yml',
-            'utf8'
-        )
-            .split('\n')
-            .find(
-                (line) =>
-                    line.trim().startsWith('bun ') &&
-                    line.includes('"$RELEASE_VERSION" "$RELEASE_PLATFORMS"')
-            )
-            ?.trim();
-        expect(invocation).toBeDefined();
-        run(['bash', '-e', '-c', invocation!], {
-            RELEASE_VERSION: '',
-            RELEASE_PLATFORMS: 'ios',
-        });
+        run(['git', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty',
+            '-m', 'chore(release): prepare 0.5.3']);
+        const workflow = Bun.YAML.parse(
+            readFileSync('.github/workflows/release-prepare.yml', 'utf8')
+        );
+        const invocation = workflow.jobs.prepare.steps.find(
+            (step: { id?: string }) => step.id === 'prepare'
+        ).run;
+        const prepare = (automatic: boolean) =>
+            run(['bash', '-eo', 'pipefail', '-c', invocation], {
+                RELEASE_VERSION: '',
+                RELEASE_PLATFORMS: 'ios',
+                AUTOMATIC: String(automatic),
+                GITHUB_OUTPUT: join(root, 'output'),
+            });
+        prepare(true);
+        expect(existsSync(join(root, 'release/candidate.json'))).toBe(false);
+        prepare(false);
         const candidate = JSON.parse(
             readFileSync(join(root, 'release/candidate.json'), 'utf8')
         );
@@ -121,6 +124,10 @@ test('preparation workflow accepts an omitted version and rejects a reused versi
                 stderr: 'pipe',
             }).exitCode
         ).not.toBe(0);
+        writeFileSync(project, '// No marketing version settings');
+        expect(() => run([process.execPath, check, 'check'])).toThrow(
+            'Xcode marketing version missing'
+        );
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
