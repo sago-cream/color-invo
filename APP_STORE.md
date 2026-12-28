@@ -62,7 +62,7 @@ Version 0.3.0 is a draft in App Store Connect. Build 17 is in internal TestFligh
 
 **Subtitle**　電子發票載具小工具，從桌布取色
 
-**Keywords**　`手機條碼,統一發票,雲端,主畫面,配色,貓咪,調色盤,台灣,ColorInvo,自訂`
+**Keywords**　`手機條碼,統一發票,雲端,主畫面,配色,貓咪,調色盤,台灣,ColorInvo,自訂,手機載具,發票載具,自製載具`
 
 **Description**
 
