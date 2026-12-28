@@ -28,6 +28,7 @@ jobs:
         timeout-minutes: 5
         outputs:
             sha: ${{ steps.run.outputs.sha }}
+            ios: ${{ steps.run.outputs.ios }}
         steps:
             - uses: actions/checkout@v4
               with:
@@ -44,8 +45,27 @@ jobs:
                   bun run release:check
                   bun scripts/release/cli.ts validate-run "$CANDIDATE_RUN" "$CANDIDATE_ATTEMPT"
 
-    publish:
+    regression:
         needs: candidate
+        if: needs.candidate.outputs.ios == 'true'
+        runs-on: macos-15
+        timeout-minutes: 40
+        env:
+            DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+            IOS_TEST_SCOPE: full
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.candidate.outputs.sha }}
+            - run: brew install xcodegen
+            - run: scripts/ios-check.sh --test
+
+    publish:
+        needs: [candidate, regression]
+        if: >-
+            !cancelled() && needs.candidate.result == 'success' &&
+            (needs.regression.result == 'success' ||
+            (needs.candidate.outputs.ios == 'false' && needs.regression.result == 'skipped'))
         runs-on: ubuntu-latest
         timeout-minutes: 30
         environment: release-production
