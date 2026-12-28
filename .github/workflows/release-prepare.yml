@@ -43,7 +43,7 @@ jobs:
                   AUTOMATIC: ${{ github.event_name == 'push' }}
               run: |
                   # A merged preparation PR is consumed by the candidate workflow.
-                  if git log -1 --format=%s | grep -q '^chore(release): prepare '; then exit 0; fi
+                  if [[ "$AUTOMATIC" == true ]] && git log -1 --format=%s | grep -q '^chore(release): prepare '; then exit 0; fi
                   if [[ "$AUTOMATIC" == true && -f release/candidate.json ]]; then
                     current=$(bun -e 'console.log((await Bun.file("release/candidate.json").json()).version)')
                     # Keep a merged candidate stable while testing or waiting for store review.

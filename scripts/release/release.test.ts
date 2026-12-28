@@ -1,5 +1,6 @@
-import { generateKeyPairSync, verify as verifySignature } from 'node:crypto';
+import { createHash, generateKeyPairSync, verify as verifySignature } from 'node:crypto';
 import {
+    cpSync,
     mkdirSync,
     mkdtempSync,
     rmSync,
@@ -7,7 +8,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import {
@@ -38,7 +39,7 @@ afterEach(() => {
     for (const directory of temporary.splice(0))
         rmSync(directory, { recursive: true, force: true });
 });
-function fixture() {
+function fixture(platform: 'ios' | 'android' = 'ios') {
     const directory = mkdtempSync(join(tmpdir(), 'colorinvo-release-test-'));
     temporary.push(directory);
     mkdirSync(join(directory, 'notes'));
@@ -50,7 +51,7 @@ function fixture() {
             previousVersion: '0.5.2',
             previousSha: sha,
             changesThroughSha: sha,
-            platforms: ['ios'],
+            platforms: [platform],
         })
     );
     for (const locale of config.locales)
@@ -58,7 +59,8 @@ function fixture() {
             join(directory, 'notes', `${locale}.txt`),
             'Reviewed release note.'
         );
-    writeFileSync(join(directory, 'app.ipa'), 'export default {}');
+    const binary = platform === 'ios' ? 'ColorInvo.ipa' : 'app-release.aab';
+    writeFileSync(join(directory, binary), 'fixture');
     return directory;
 }
 function response(data: unknown, status = 200) {
@@ -90,14 +92,66 @@ describe('release provenance', () => {
         expect(() => verify(directory, 'ios', 'b'.repeat(40))).toThrow(
             'provenance'
         );
-        writeFileSync(join(directory, 'app.ipa'), 'tampered');
+        writeFileSync(join(directory, 'ColorInvo.ipa'), 'tampered');
         expect(() => verify(directory, 'ios', sha)).toThrow('checksums');
-        writeFileSync(join(directory, 'app.ipa'), 'export default {}');
+        writeFileSync(join(directory, 'ColorInvo.ipa'), 'fixture');
         writeFileSync(join(directory, 'extra'), 'extra');
         expect(() => verify(directory, 'ios', sha)).toThrow('checksums');
         rmSync(join(directory, 'extra'));
-        symlinkSync('app.ipa', join(directory, 'link'));
+        symlinkSync('ColorInvo.ipa', join(directory, 'link'));
         expect(() => verify(directory, 'ios', sha)).toThrow('symlinks');
+    });
+    test('Android requires a valid version code and the expected bundle', () => {
+        const directory = fixture('android');
+        for (const code of ['', '0', '01', '2100000001']) {
+            expect(() => seal(directory, 'android', sha, code)).toThrow('provenance');
+        }
+        seal(directory, 'android', sha, '42');
+        expect(verify(directory, 'android', sha).buildNumber).toBe('42');
+        rmSync(join(directory, 'app-release.aab'));
+        writeFileSync(join(directory, 'release-manifest.json'), '{}');
+        expect(() => seal(directory, 'android', sha, '42')).toThrow('app-release.aab');
+        expect(() => verify(directory, 'android', sha)).toThrow('app-release.aab');
+    });
+    test('publication rejects an empty Android bundle even with matching metadata', () => {
+        const root = mkdtempSync(join(tmpdir(), 'colorinvo-publish-'));
+        temporary.push(root);
+        const release = join(root, 'release');
+        const directory = join(root, 'release-artifacts/android');
+        cpSync(fixture('android'), release, { recursive: true });
+        cpSync(release, directory, { recursive: true });
+        cpSync('release/config.json', join(release, 'config.json'));
+        const check = (bytes: string) => {
+            writeFileSync(join(directory, 'app-release.aab'), bytes);
+            writeFileSync(
+                join(directory, 'release-manifest.json'),
+                JSON.stringify({
+                    commit: sha,
+                    versionName: '0.5.3',
+                    versionCode: 42,
+                    package: 'dev.hsichen.colorinvo',
+                    sha256: createHash('sha256').update(bytes).digest('hex'),
+                })
+            );
+            seal(directory, 'android', sha, '42');
+            return Bun.spawnSync(
+                [process.execPath, resolve('scripts/release/verify-all.ts')],
+                {
+                    cwd: root,
+                    env: { RELEASE_SOURCE_SHA: sha, GITHUB_OUTPUT: '' },
+                    stdout: 'pipe',
+                    stderr: 'pipe',
+                }
+            );
+        };
+        const nonempty = check('fixture');
+        expect(nonempty.exitCode).toBe(0);
+        expect(nonempty.stdout.toString()).toContain('android=true');
+
+        const empty = check('');
+        expect(empty.exitCode).not.toBe(0);
+        expect(empty.stderr.toString()).toContain('Android bundle is empty');
+        expect(empty.stdout.toString()).toBe('');
     });
     test('notes must be localized, reviewed and fit both stores', () => {
         const directory = fixture();
