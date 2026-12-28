@@ -1,9 +1,5 @@
 A barcode at checkout. A touch of style on your Home Screen.
 
-Turn your Taiwan e-invoice barcode into an iPhone widget. Choose a wallpaper and try three color pairs drawn from the photo.
+Enter your Taiwan e-invoice barcode and choose a wallpaper. ColorInvo picks three color combinations from your photo. You can also choose your own colors for the bars and background, then name and save your favorites.
 
-- Let a cat tug at the bars, turn them into a paintbrush, or keep the lines straight.
-- Pick the bar and background colors yourself and save your favorite combinations by name.
-- Preview the result on your wallpaper. Your widget keeps its current look until you tap Apply.
-
-ColorInvo samples the photo on your device and checks the contrast between the bars and their background.
+Pick a palette and a style, then add the widget to your Home Screen. Your barcode is ready to scan at checkout and fits right in with your wallpaper.
