@@ -33,13 +33,9 @@ struct CarrierProvider: TimelineProvider {
 struct CarrierWidgetView: View {
     let entry: CarrierEntry
 
-    private var carrierCode: String {
-        entry.settings.carrierCode
-    }
-
     var body: some View {
         CarrierWidgetContentView(
-            carrierCode: carrierCode,
+            carrierCode: entry.settings.carrierCode,
             palette: entry.settings.palette,
             dominantColors: entry.settings.wallpaperDominantColors,
             waveColor: entry.settings.waveColor,

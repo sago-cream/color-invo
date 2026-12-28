@@ -30,17 +30,11 @@ class WallpaperPaletteGeneratorTest {
             listOf(0.0432, 0.18, 0.08598109090909092, 1.0, 0.9347450980392157, 0.9102745098039215),
             listOf(0.08679745454545444, 0.13, 0.0312, 0.9223529411764706, 0.9403921568627451, 0.9568627450980393),
         )
+        assertEquals(expected.size, palettes.size)
+        assertTrue(palettes.all(BarcodePalette::meetsCommercialGuidance))
         palettes.forEachIndexed { index, palette ->
             val actual = listOf(palette.barColor.red, palette.barColor.green, palette.barColor.blue, palette.backgroundColor.red, palette.backgroundColor.green, palette.backgroundColor.blue)
             actual.forEachIndexed { channel, value -> assertEquals(expected[index][channel], value, 1e-12) }
         }
-    }
-
-    @Test fun createsThreeScannerReadyPalettes() {
-        val palettes = WallpaperPaletteGenerator.palettes(
-            listOf(RgbaColor(0x70D6FF), RgbaColor(0xFF9770), RgbaColor(0x396791)),
-        )
-        assertEquals(3, palettes.size)
-        assertTrue(palettes.all(BarcodePalette::meetsCommercialGuidance))
     }
 }

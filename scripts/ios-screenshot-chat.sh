@@ -8,17 +8,12 @@ DISPLAY="${IOS_CHAT_SCREENSHOT_DISPLAY:-internal}"
 OUTPUT_PATH="${IOS_CHAT_SCREENSHOT_PATH:-$IOS_ROOT_DIR/.codex-screenshots/ios-simulator-latest.png}"
 OUTPUT_DIR="$(dirname "$OUTPUT_PATH")"
 OUTPUT_NAME="$(basename "$OUTPUT_PATH")"
-DISPLAY_ARGS=()
 
 mkdir -p "$OUTPUT_DIR"
 ABS_OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 ABS_OUTPUT_PATH="$ABS_OUTPUT_DIR/$OUTPUT_NAME"
 
-if [[ -n "$DISPLAY" ]]; then
-    DISPLAY_ARGS=(--display "$DISPLAY")
-fi
-
-xcrun simctl io "$DEVICE" screenshot "${DISPLAY_ARGS[@]}" --type=png --mask=ignored "$ABS_OUTPUT_PATH" >/dev/null
+xcrun simctl io "$DEVICE" screenshot --display "$DISPLAY" --type=png --mask=ignored "$ABS_OUTPUT_PATH" >/dev/null
 
 WIDTH="$(sips -g pixelWidth "$ABS_OUTPUT_PATH" | awk '/pixelWidth/ { print $2 }')"
 HEIGHT="$(sips -g pixelHeight "$ABS_OUTPUT_PATH" | awk '/pixelHeight/ { print $2 }')"

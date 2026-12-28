@@ -44,7 +44,6 @@ export default [
         rules: {
             'complete/no-mutable-return': 'off',
             '@typescript-eslint/explicit-module-boundary-types': 'off',
-            'n/file-extension-in-import': 'off',
             'import-x/no-default-export': 'off',
         },
     },
@@ -53,7 +52,6 @@ export default [
         files: ['src/app/robots.ts', 'src/app/sitemap.ts'],
         rules: {
             'import-x/no-default-export': 'off',
-            'n/file-extension-in-import': 'off',
         },
     },
 ];

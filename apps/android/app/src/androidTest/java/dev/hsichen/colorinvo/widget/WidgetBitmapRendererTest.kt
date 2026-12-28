@@ -12,7 +12,6 @@ import dev.hsichen.colorinvo.data.Decoration
 import dev.hsichen.colorinvo.domain.BarcodePalette
 import dev.hsichen.colorinvo.domain.RgbaColor
 import dev.hsichen.colorinvo.domain.WallpaperPaletteGenerator
-import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,16 +58,6 @@ class WidgetBitmapRendererTest {
         for (code in listOf("", "/ABC", "/ABC_123", "💛")) {
             val bitmap = WidgetBitmapRenderer.render(context, CarrierSettings(code))
             assertTrue(runCatching { decode(bitmap, 62) }.isFailure)
-        }
-    }
-
-    @Test fun captureWidgetStylesForVisualReview() {
-        val palette = BarcodePalette("showcase", RgbaColor(0x063F52), RgbaColor(0xEAF8FF))
-        Decoration.entries.forEach { decoration ->
-            val bitmap = WidgetBitmapRenderer.render(context, CarrierSettings("/ABC1234", palette, decoration = decoration, waveColor = RgbaColor(0x70D6FF)))
-            File(context.getExternalFilesDir(null), "widget-${decoration.name.lowercase()}.png").outputStream().use {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
         }
     }
 

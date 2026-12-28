@@ -20,7 +20,6 @@ export interface Resource {
 type Document = {
     data: Resource | Resource[];
     links?: { next?: string };
-    included?: Resource[];
 };
 type Fetch = typeof fetch;
 export function required(name: string) {
@@ -142,7 +141,7 @@ export async function iosBuildNumber(api: Apple) {
 }
 export async function findBuild(api: Apple, version: string, number: string) {
     const builds = await api.list(
-        `/v1/builds?filter[app]=${config.iosAppId}&filter[version]=${number}&include=preReleaseVersion&limit=200`
+        `/v1/builds?filter[app]=${config.iosAppId}&filter[version]=${number}&limit=200`
     );
     for (const build of builds) {
         const pre = (

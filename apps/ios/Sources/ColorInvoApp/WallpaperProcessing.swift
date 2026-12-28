@@ -4,18 +4,9 @@ import UIKit
 import UniformTypeIdentifiers
 
 // UIImage is decoded off the MainActor and then treated as immutable render input.
-struct WallpaperPreviewImage: Identifiable, Equatable, @unchecked Sendable {
-    let id: UUID
+struct WallpaperPreviewImage: @unchecked Sendable {
+    static let maximumPixelLength = 2560
     let image: UIImage
-
-    init(image: UIImage) {
-        id = UUID()
-        self.image = image
-    }
-
-    static func == (lhs: WallpaperPreviewImage, rhs: WallpaperPreviewImage) -> Bool {
-        lhs.id == rhs.id
-    }
 }
 
 struct WallpaperImageAnalysis: Sendable {
@@ -51,7 +42,7 @@ enum WallpaperImageAnalyzer {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 900,
+            kCGImageSourceThumbnailMaxPixelSize: WallpaperPreviewImage.maximumPixelLength,
         ]
 
         return CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary)
@@ -71,7 +62,7 @@ enum WallpaperImageAnalyzer {
         }
 
         let options: [CFString: Any] = [
-            kCGImageDestinationLossyCompressionQuality: 0.76,
+            kCGImageDestinationLossyCompressionQuality: 0.94,
         ]
         CGImageDestinationAddImage(destination, image, options as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
@@ -84,7 +75,6 @@ enum WallpaperImageAnalyzer {
 
 enum WallpaperPreviewStore {
     private static let fileName = "wallpaper-preview.jpg"
-    private static let maximumPixelLength: CGFloat = 900
     private static let showcaseWallpaperPathKey = "COLORINVO_SHOWCASE_WALLPAPER_PATH"
 
     static func load() -> WallpaperPreviewImage? {
@@ -166,7 +156,7 @@ enum WallpaperPreviewStore {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maximumPixelLength,
+            kCGImageSourceThumbnailMaxPixelSize: WallpaperPreviewImage.maximumPixelLength,
         ]
 
         guard let image = CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary) else {
@@ -190,7 +180,7 @@ enum WallpaperPreviewStore {
 
         let scale = min(
             1,
-            maximumPixelLength / max(sourceSize.width, sourceSize.height)
+            CGFloat(WallpaperPreviewImage.maximumPixelLength) / max(sourceSize.width, sourceSize.height)
         )
         let targetSize = CGSize(
             width: max(1, floor(sourceSize.width * scale)),

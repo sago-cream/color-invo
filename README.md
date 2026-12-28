@@ -10,7 +10,7 @@
 
 * Instant Barcode Access: Show your invoice barcode in a second with an iOS or Android widget.
 * Wallpaper-Based Theming: Pick a wallpaper, and the app extracts representative colors and a small preview to generate matching themes.
-* Guaranteed Scannability: Barcode colors are generated to meet commercial scanner reflectance and contrast requirements.
+* Barcode contrast: ColorInvo checks for an estimated reflectance difference of at least 70 percentage points under red light. Actual scan results depend on the display and scanner.
 
 ## Official version
 

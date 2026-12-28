@@ -64,13 +64,35 @@ struct CarrierBarcodePanel: View {
 
     var body: some View {
         Group {
-            if showsWave || showsValue {
+            if !showsCat && !showsWave {
+                minimalPanel
+            } else if showsWave || showsValue {
                 decoratedPanel
             } else {
                 plainPanel
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var minimalPanel: some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height
+            VStack(spacing: height * 0.05) {
+                // The encoder already includes the horizontal quiet zones.
+                barcodeArtwork
+                if showsValue {
+                    Text(verbatim: value)
+                        .font(.system(size: height * 0.11, weight: .medium, design: .monospaced))
+                        .tracking(height * 0.018)
+                        .foregroundStyle(palette.barColor.color)
+                        .frame(height: height * 0.14)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.vertical, height * 0.12)
+        }
+        .background(palette.backgroundColor.color)
     }
 
     private var plainPanel: some View {
@@ -972,10 +994,6 @@ enum Code39Encoder {
 
     static func elements(for value: String) -> [Element] {
         let characters = Array("*\(value)*")
-        guard characters.allSatisfy({ patterns[$0] != nil }) else {
-            return []
-        }
-
         var elements = [Element(isBar: false, units: quietZone)]
 
         for (characterIndex, character) in characters.enumerated() {
@@ -1000,14 +1018,5 @@ enum Code39Encoder {
         elements.append(Element(isBar: false, units: quietZone))
 
         return elements
-    }
-
-    static func visibleBarcodeInset(for value: String, width: CGFloat) -> CGFloat {
-        let totalUnits = elements(for: value).reduce(0) { $0 + $1.units }
-        guard totalUnits > 0 else {
-            return 0
-        }
-
-        return width * CGFloat(quietZone) / CGFloat(totalUnits)
     }
 }
