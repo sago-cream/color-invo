@@ -283,16 +283,21 @@ struct ContentView: View {
             case .featured:
                 paletteGrid(BarcodePalette.featured, source: .featured)
             case .wallpaper:
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        wallpaperColorSection
-                        wallpaperToggle.fixedSize()
-                    }
-                    VStack {
-                        wallpaperColorSection
-                        wallpaperToggle
+                VStack(spacing: 0) {
+                    wallpaperColorSection
+                    if model.wallpaperPreviewImage != nil {
+                        Divider().padding(.horizontal, 12)
+                        Toggle("預覽桌布", isOn: $model.showsWallpaper)
+                            .colorInvoText(.control)
+                            .frame(minHeight: 52)
+                            .padding(.horizontal, 12)
+                            .contentShape(Rectangle())
+                            .onTapGesture { model.showsWallpaper.toggle() }
+                            .tint(ColorInvoColor.switchTint)
+                            .accessibilityIdentifier("showWallpaper")
                     }
                 }
+                .background(ColorInvoColor.surface, in: RoundedRectangle(cornerRadius: 20))
                 wallpaperPaletteChoices
             case .custom:
                 customColors
@@ -348,19 +353,6 @@ struct ContentView: View {
         } message: { Text(verbatim: model.currentSavedPalette?.name ?? "") }
     }
 
-    @ViewBuilder
-    private var wallpaperToggle: some View {
-        if model.wallpaperPreviewImage != nil {
-            Toggle("預覽桌布", isOn: $model.showsWallpaper)
-                .colorInvoText(.control)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .onTapGesture { model.showsWallpaper.toggle() }
-                .tint(ColorInvoColor.switchTint)
-            .accessibilityIdentifier("showWallpaper")
-        }
-    }
-
     private var wallpaperColorSection: some View {
         PhotosPicker(
             selection: $model.wallpaperPickerItem,
@@ -389,7 +381,7 @@ struct ContentView: View {
             .foregroundStyle(ColorInvoColor.primary)
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(ColorInvoColor.surface, in: RoundedRectangle(cornerRadius: 20))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(model.isAnalyzingWallpaper)

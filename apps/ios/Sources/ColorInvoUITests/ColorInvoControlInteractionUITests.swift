@@ -22,6 +22,10 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         XCTAssertFalse(background.exists)
         app.buttons["桌布"].tap()
         let toggle = app.switches["showWallpaper"]
+        let change = app.buttons["importWallpaperButton"]
+        XCTAssertLessThanOrEqual(change.frame.maxY, toggle.frame.minY)
+        XCTAssertGreaterThan(toggle.frame.width, app.frame.width * 0.8)
+        XCTAssertLessThanOrEqual(toggle.frame.maxY, app.buttons["wallpaperPaletteOption.0"].frame.minY)
         let initial = toggle.value as? String
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertNotEqual(toggle.value as? String, initial)
