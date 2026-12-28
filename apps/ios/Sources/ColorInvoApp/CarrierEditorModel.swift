@@ -21,12 +21,12 @@ final class CarrierEditorModel: ObservableObject {
     @Published private(set) var decoration: CarrierDecoration = .cat
     @Published private(set) var showsBarcodeValue = true
 
-    @Published var showsWallpaper = !UserDefaults.standard.bool(forKey: "hideWallpaper") {
-        didSet { UserDefaults.standard.set(!showsWallpaper, forKey: "hideWallpaper") }
+    @Published var showsWallpaper = !UserDefaults.standard.bool(forKey: ColorInvoRuntime.preferenceKey("hideWallpaper")) {
+        didSet { UserDefaults.standard.set(!showsWallpaper, forKey: ColorInvoRuntime.preferenceKey("hideWallpaper")) }
     }
 
     @Published private(set) var savedPalettes: [BarcodePalette] = {
-        guard let data = UserDefaults.standard.data(forKey: "savedPalettes") else { return [] }
+        guard let data = UserDefaults.standard.data(forKey: ColorInvoRuntime.preferenceKey("savedPalettes")) else { return [] }
         return (try? JSONDecoder().decode([BarcodePalette].self, from: data)) ?? []
     }()
 
@@ -54,7 +54,7 @@ final class CarrierEditorModel: ObservableObject {
 
     private func persistPalettes() {
         guard let data = try? JSONEncoder().encode(savedPalettes) else { return }
-        UserDefaults.standard.set(data, forKey: "savedPalettes")
+        UserDefaults.standard.set(data, forKey: ColorInvoRuntime.preferenceKey("savedPalettes"))
     }
 
     func applySavedPalette(_ palette: BarcodePalette) {

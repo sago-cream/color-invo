@@ -234,6 +234,10 @@ enum WallpaperPreviewStore {
 }
 
 enum ColorInvoRuntime {
+    static func preferenceKey(_ key: String) -> String {
+        showcaseDataEnabled ? "showcase.\(key)" : key
+    }
+
     static var showcaseDataEnabled: Bool {
         ProcessInfo.processInfo.environment["COLORINVO_SHOWCASE_DATA"] == "1"
             || ProcessInfo.processInfo.arguments.contains("--showcase-data")
