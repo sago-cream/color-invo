@@ -1,5 +1,8 @@
 Changes since 0.2.0 (d6ecb3352d4cc6e7028ab08e007f9d1fdc801cd4)
 
+- fix(ios): match paint to palette colors and extract distinct wallpaper hues (#33)
+- fix(release): honor manual preparation and reject incomplete candidates (#19)
+- chore(release): prepare iOS 0.3.0 TestFlight candidate with simplified colors (#30)
 - fix(ios): simplify palette editing and separate wallpaper controls (#29)
 - chore(release): prepare 0.3.0 for iOS (#26)
 - feat(ios): separate carrier, style and palette editing (#24)
