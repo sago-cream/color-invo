@@ -54,7 +54,7 @@ https://colorinvo.hsichen.dev/
 
 ## Next release
 
-Draft only. Version 0.3.0 build 16 is in TestFlight. There was no 0.3.0 App Store version at audit time.
+Version 0.3.0 is a draft in App Store Connect. Build 17 is in internal TestFlight.
 
 ### Traditional Chinese
 
@@ -62,19 +62,15 @@ Draft only. Version 0.3.0 build 16 is in TestFlight. There was no 0.3.0 App Stor
 
 **Subtitle**　電子發票載具小工具，從桌布取色
 
-**Keywords**　`手機條碼,統一發票,雲端,主畫面,配色,貓咪,調色盤,台灣,ColorInvo,自訂`
+**Keywords**　`手機條碼,統一發票,雲端,主畫面,配色,貓咪,調色盤,台灣,ColorInvo,自訂,手機載具,發票載具,自製載具`
 
 **Description**
 
 結帳時是載具，平常是裝飾。
 
-條色盤把電子發票的手機條碼做成主畫面小工具。選一張桌布，就有三組配色可以試。用喜歡的顏色，讓條碼裡的線條變成圖案。
+填入載具號碼，讓條色盤從你的桌布中抓出主色並建立三組條碼配色方案。你也可以自己挑選條碼和底色，替喜歡的配色取名收藏。
 
-- 讓貓貓勾住幾條線、沾上一抹顏料，或只留俐落的直線。
-- 自己挑條碼和底色，替喜歡的配色取名收藏。
-- 先在桌布上預覽，按下「套用」才會更新小工具。
-
-桌布取色在手機上完成。條色盤也會檢查條碼和底色的對比。
+挑好喜歡的配色和裝飾，把小工具加到主畫面，就能在需要刷載具時快速亮出條碼，又不破壞桌面的氛圍。
 
 **What’s New**
 
