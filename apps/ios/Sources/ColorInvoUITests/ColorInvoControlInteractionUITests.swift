@@ -272,7 +272,7 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
     private func launchShowcaseApp() {
         app?.terminate()
         app = XCUIApplication()
-        app.launchArguments = ["--showcase-data", "-AppleLanguages", "(zh-Hant)"]
+        app.launchArguments = ["--showcase-data", "--ui-test-no-animations", "-AppleLanguages", "(zh-Hant)"]
         app.launchEnvironment["COLORINVO_SHOWCASE_DATA"] = "1"
         app.launch()
 
