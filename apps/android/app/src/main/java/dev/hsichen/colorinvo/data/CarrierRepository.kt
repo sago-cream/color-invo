@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 data class WallpaperAnalysis(val preview: Bitmap, val colors: List<RgbaColor>)
 
 interface CarrierRepository {
+    val refreshPending: Boolean get() = false
     fun load(): CarrierSettings
     suspend fun loadPreview(): Bitmap?
     suspend fun analyze(uri: Uri): WallpaperAnalysis?
@@ -36,6 +37,7 @@ class LocalCarrierRepository(private val context: Context) : CarrierRepository {
     private val store = CarrierStore(context)
     private val previewFile = AtomicFile(File(context.filesDir, "wallpaper-preview.jpg"))
 
+    override val refreshPending get() = store.refreshPending
     override fun load() = store.load()
 
     override suspend fun loadPreview(): Bitmap? = withContext(Dispatchers.IO) {
@@ -67,7 +69,10 @@ class LocalCarrierRepository(private val context: Context) : CarrierRepository {
     }
 
     override suspend fun save(settings: CarrierSettings) = withContext(Dispatchers.IO) { store.save(settings) }
-    override suspend fun updateWidgets() { ColorInvoWidget().updateAll(context) }
+    override suspend fun updateWidgets() {
+        ColorInvoWidget().updateAll(context)
+        store.markRefreshed()
+    }
 
     private fun decodePreview(uri: Uri): Bitmap? {
         if (Build.VERSION.SDK_INT >= 28) {

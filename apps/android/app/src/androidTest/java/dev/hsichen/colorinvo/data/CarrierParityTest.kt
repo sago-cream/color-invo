@@ -16,6 +16,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -95,6 +96,40 @@ class CarrierParityTest {
         }
     }
 
+    @Test fun clearingEditorDrainsRevertDuringRefresh() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeRepository().apply { refreshGate = gate }
+        withContext(Dispatchers.Main) {
+            val model = CarrierEditorViewModel(application, repository)
+            val owner = ViewModelStore().apply { put("editor", model) }
+            try {
+                model.updateCarrierSuffix("XYZ5678")
+                withTimeout(5000) { repository.refreshStarted.await() }
+                model.updateCarrierSuffix("ABC1234")
+                assertFalse(model.state.value.widgetIsReady)
+                assertTrue(model.state.value.isSaving)
+            } finally {
+                owner.clear()
+                gate.complete(Unit)
+            }
+            withTimeout(5000) { while (repository.saved.size < 2) delay(10) }
+            assertEquals(listOf("/XYZ5678", "/ABC1234"), repository.saved.map { it.carrierCode })
+        }
+    }
+
+    @Test fun failedRefreshDoesNotHideCommittedCarrier() = runBlocking {
+        withModel { model, repository ->
+            repository.refreshGate = CompletableDeferred<Unit>().apply { completeExceptionally(java.io.IOException()) }
+            model.updateCarrierSuffix("XYZ5678")
+            withTimeout(5000) { while (!model.state.value.saveError) delay(10) }
+            assertEquals("/XYZ5678", model.state.value.savedSettings.carrierCode)
+            repository.refreshGate = null
+            model.updateCarrierSuffix("ABC1234")
+            withTimeout(5000) { while (!model.state.value.widgetIsReady) delay(10) }
+            assertEquals("/ABC1234", repository.saved.last().carrierCode)
+        }
+    }
+
     @Test fun unreadableWallpaperKeepsThePreviousSelection() = runBlocking {
         withModel { model, repository ->
             model.loadWallpaper(Uri.parse("content://test/new"))
@@ -149,6 +184,11 @@ class CarrierParityTest {
             saved += settings
             return true
         }
-        override suspend fun updateWidgets() = Unit
+        val refreshStarted = CompletableDeferred<Unit>()
+        var refreshGate: CompletableDeferred<Unit>? = null
+        override suspend fun updateWidgets() {
+            refreshStarted.complete(Unit)
+            refreshGate?.await()
+        }
     }
 }

@@ -29,6 +29,12 @@ data class CarrierSettings(
 class CarrierStore(context: Context) {
     private val preferences = context.getSharedPreferences("carrier-settings", Context.MODE_PRIVATE)
 
+    val refreshPending get() = preferences.getBoolean("refreshPending", false)
+
+    fun markRefreshed() {
+        preferences.edit().putBoolean("refreshPending", false).apply()
+    }
+
     fun observe() = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(load()) }
         preferences.registerOnSharedPreferenceChangeListener(listener)
@@ -63,6 +69,7 @@ class CarrierStore(context: Context) {
     fun save(settings: CarrierSettings): Boolean {
         if (!settings.canSync) return false
         return preferences.edit().apply {
+            putBoolean("refreshPending", true)
             putString("carrierCode", CarrierCode.normalize(settings.carrierCode))
             putString("paletteName", settings.palette.name)
             putString("barColor", settings.palette.barColor.hex)
