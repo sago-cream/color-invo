@@ -10,7 +10,7 @@ struct ContentView: View {
     @State private var panel: Panel = .carrier
     @State private var showingGuide = false
     @State private var loaded = false
-    private enum PaletteSource { case featured, wallpaper, saved }
+    private enum PaletteSource: String { case featured, wallpaper, custom = "saved" }
     @State private var paletteSource: PaletteSource = .featured
     @State private var namingPalette = false
     @State private var deletingPalette = false
@@ -57,19 +57,16 @@ struct ContentView: View {
             guard !loaded else { return }
             await model.start()
             panel = model.isValid ? (model.canCreateSettings ? .style : .colors) : .carrier
-            paletteSource = model.hasWallpaperColors ? .wallpaper : .featured
+            paletteSource = model.draftPalette.meetsCommercialGuidance ? (model.hasWallpaperColors ? .wallpaper : .featured) : .custom
             loaded = true
         }
         .onChange(of: model.draftSettings) { _, _ in model.persistDraft() }
         .onChange(of: panel) { _, _ in carrierFieldFocused = false }
-        // The keyboard can move customColors between the footer and the scroll view.
-        // Keep the naming alert attached to the editor throughout that change.
         .alert(model.currentSavedPalette == nil ? "另存配色" : "重新命名", isPresented: $namingPalette) {
             TextField("配色名稱", text: $paletteName)
             Button("取消", role: .cancel) {}
             Button("儲存") {
                 model.savePalette(named: paletteName)
-                paletteSource = .saved
             }
             .disabled(paletteName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
@@ -109,7 +106,7 @@ struct ContentView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    if !carrierFieldFocused && (model.hasEdits || (!model.isValid && panel != .carrier)) {
+                    if !carrierFieldFocused && model.hasEdits {
                         widgetActions
                     }
                     Button {
@@ -128,16 +125,12 @@ struct ContentView: View {
                     let reserve: CGFloat = dynamicTypeSize.isAccessibilitySize ? 328 : 268
                     widgetPreview(height: min(preferred, max(88, proxy.size.height - reserve)))
                 }
-                // Let large accessibility text scroll as one page on short screens.
-                let pinColors = panel == .colors && !dynamicTypeSize.isAccessibilitySize && proxy.size.height >= 540
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         switch panel {
                         case .carrier: carrierSection
                         case .style: widgetSection
-                        case .colors:
-                            themeSection
-                            if !pinColors { customColors }
+                        case .colors: themeSection
                         }
                     }
                     .padding(.vertical, 8)
@@ -145,7 +138,6 @@ struct ContentView: View {
                 }
                 .id(panel)
                 .scrollDismissesKeyboard(.interactively)
-                if pinColors { customColors }
                 if carrierFieldFocused {
                     Button { carrierFieldFocused = false } label: {
                         Image(systemName: "keyboard.chevron.compact.down")
@@ -285,10 +277,7 @@ struct ContentView: View {
             HStack(spacing: 20) {
                 sourceTab("精選", .featured)
                 sourceTab("桌布", .wallpaper)
-                if !model.savedPalettes.isEmpty { sourceTab("我的配色", .saved) }
-            }
-            .onChange(of: model.savedPalettes.isEmpty) { _, empty in
-                if empty && paletteSource == .saved { paletteSource = model.hasWallpaperColors ? .wallpaper : .featured }
+                sourceTab("自訂", .custom)
             }
             switch paletteSource {
             case .featured:
@@ -305,34 +294,64 @@ struct ContentView: View {
                     }
                 }
                 wallpaperPaletteChoices
-            case .saved:
-                paletteGrid(model.savedPalettes, source: .saved)
+            case .custom:
+                customColors
             }
-            if model.canResetWallpaperPalette && paletteSource == .wallpaper {
-                Button { model.resetPaletteToWallpaper() } label: {
-                    Label("還原桌布配色", systemImage: "arrow.counterclockwise")
-                        .colorInvoText(.control)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .accessibilityIdentifier("resetWallpaperPaletteButton")
+            if paletteSource != .custom && !model.draftPalette.meetsCommercialGuidance {
+                contrastWarning
             }
         }
     }
 
+    private var contrastWarning: some View {
+        Text(LocalizedStringKey(model.draftPalette.standardMessage))
+            .font(.callout)
+            .foregroundStyle(ColorInvoColor.warning)
+    }
+
+    @ViewBuilder
     private var customColors: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Divider()
-            if !model.draftPalette.meetsCommercialGuidance {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(LocalizedStringKey(model.draftPalette.standardMessage))
-                        .font(.callout)
-                        .foregroundStyle(ColorInvoColor.warning)
-                    Button("使用黑白配色") { model.useClassicPalette() }
-                        .buttonStyle(EditorLinkStyle())
-                        .accessibilityIdentifier("useClassicPaletteButton")
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            backgroundColorPicker
+            barColorPicker
+        }
+        if !model.draftPalette.meetsCommercialGuidance {
+            contrastWarning
+        }
+        layout {
+            if let saved = model.currentSavedPalette {
+                Text(verbatim: saved.name)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                Button(role: .destructive) { deletingPalette = true } label: {
+                    Image(systemName: "trash").frame(width: 44, height: 44)
                 }
+                .accessibilityLabel("刪除配色")
+                .accessibilityIdentifier("deletePalette")
             }
-            paletteFineTuningSection
+            Button {
+                paletteName = model.currentSavedPalette?.name ?? ""
+                namingPalette = true
+            } label: {
+                Label(model.currentSavedPalette == nil ? "另存配色" : "重新命名",
+                      systemImage: model.currentSavedPalette == nil ? "bookmark" : "pencil")
+                    .colorInvoText(.control)
+                    .frame(minHeight: 44)
+            }
+            .disabled(model.isAnalyzingWallpaper)
+            .accessibilityIdentifier("savePalette")
+        }
+        .alert("刪除配色", isPresented: $deletingPalette) {
+            Button("取消", role: .cancel) {}
+            Button("刪除", role: .destructive) { model.deleteCurrentPalette() }
+        } message: { Text(verbatim: model.currentSavedPalette?.name ?? "") }
+        if !model.savedPalettes.isEmpty {
+            Divider()
+            Text("我的配色").font(.headline)
+            paletteGrid(model.savedPalettes, source: .custom)
         }
     }
 
@@ -402,7 +421,7 @@ struct ContentView: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
             ForEach(Array(palettes.enumerated()), id: \.offset) { index, palette in
                 let selected = palette.hasSameColors(as: model.draftPalette)
-                let name = source == .saved ? Text(verbatim: palette.name)
+                let name = source == .custom ? Text(verbatim: palette.name)
                     : source == .featured ? Text(LocalizedStringKey(palette.name)) : Text("配色 \(index + 1)")
                 Button {
                     if source == .wallpaper { model.selectPalette(palette) }
@@ -427,7 +446,7 @@ struct ContentView: View {
                 .accessibilityLabel(name)
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityValue(Text(verbatim: "\(palette.backgroundColor.hexString), \(palette.barColor.hexString)"))
-                .accessibilityIdentifier("\(source)PaletteOption.\(index)")
+                .accessibilityIdentifier("\(source.rawValue)PaletteOption.\(index)")
             }
         }
     }
@@ -444,45 +463,6 @@ struct ContentView: View {
             Text(LocalizedStringKey(wallpaperStatusText))
                 .colorInvoText(.secondary)
                 .frame(minHeight: 44, alignment: .leading)
-        }
-    }
-
-    private var paletteFineTuningSection: some View {
-        VStack(spacing: 8) {
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                Text("自訂顏色").font(.headline)
-                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                if paletteSource == .saved || model.currentSavedPalette == nil {
-                    if model.currentSavedPalette != nil {
-                        Button(role: .destructive) { deletingPalette = true } label: {
-                            Image(systemName: "trash").frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel("刪除配色")
-                        .accessibilityIdentifier("deletePalette")
-                    }
-                    Button {
-                        paletteName = model.currentSavedPalette?.name ?? ""
-                        namingPalette = true
-                    } label: {
-                        Label(model.currentSavedPalette == nil ? "另存配色" : "重新命名",
-                              systemImage: model.currentSavedPalette == nil ? "bookmark" : "pencil")
-                            .colorInvoText(.control)
-                            .frame(minHeight: 44)
-                    }
-                    .disabled(model.isAnalyzingWallpaper)
-                    .accessibilityIdentifier("savePalette")
-                }
-            }
-            .alert("刪除配色", isPresented: $deletingPalette) {
-                Button("取消", role: .cancel) {}
-                Button("刪除", role: .destructive) { model.deleteCurrentPalette() }
-            } message: { Text(verbatim: model.currentSavedPalette?.name ?? "") }
-            layout {
-                backgroundColorPicker
-                barColorPicker
-            }
         }
     }
 
@@ -644,27 +624,21 @@ struct ContentView: View {
 
     @ViewBuilder
     private var widgetActions: some View {
-        if model.hasEdits {
-            Button {
-                model.revert()
-                if !model.isValid { panel = .carrier }
-            } label: {
-                Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("還原修改")
-            .accessibilityIdentifier("revertWidget")
-            .disabled(model.isAnalyzingWallpaper)
-
+        Button {
+            model.revert()
+            if !model.isValid { panel = .carrier }
+        } label: {
+            Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44)
         }
+        .accessibilityLabel("還原修改")
+        .accessibilityIdentifier("revertWidget")
+        .disabled(model.isAnalyzingWallpaper)
+
         if model.canCreateSettings {
             Button("套用") { model.applyToWidget() }
                 .buttonStyle(ApplyButtonStyle())
                 .disabled(model.isAnalyzingWallpaper)
                 .accessibilityIdentifier("applyWidget")
-        } else if !model.isValid && panel != .carrier {
-            Button("輸入載具") { panel = .carrier }
-        } else if model.isValid && panel != .colors {
-            Button("調整配色") { panel = .colors }
         }
     }
 
