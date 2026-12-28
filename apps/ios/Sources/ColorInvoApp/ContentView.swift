@@ -4,7 +4,6 @@ import UIKit
 
 struct ContentView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var model: CarrierEditorModel
     @FocusState private var carrierFieldFocused: Bool
     @State private var carrierFieldBounds = CGRect.zero
@@ -394,23 +393,20 @@ struct ContentView: View {
                 }
             } message: { Text(verbatim: saved.name) }
         } else {
-            HStack(spacing: 12) {
-                panelPicker
-                if showsSave {
-                    Button {
-                        paletteName = ""
-                        namingPalette = true
-                    } label: {
-                        Image(systemName: "bookmark").frame(width: 48, height: 48)
-                    }
-                    .buttonStyle(PaletteActionStyle())
-                    .disabled(model.isAnalyzingWallpaper)
-                    .accessibilityLabel("另存配色")
-                    .accessibilityIdentifier("savePalette")
-                    .transition(.opacity)
+            if showsSave {
+                Button {
+                    paletteName = ""
+                    namingPalette = true
+                } label: {
+                    Image(systemName: "bookmark").frame(width: 48, height: 48)
                 }
+                .buttonStyle(PaletteActionStyle())
+                .disabled(model.isAnalyzingWallpaper)
+                .accessibilityLabel("另存配色")
+                .accessibilityIdentifier("savePalette")
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsSave)
+            panelPicker
         }
     }
 

@@ -31,7 +31,8 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertNotEqual(toggle.value as? String, initial)
         let colors = app.buttons["panel.colors"]
-        let expandedRight = colors.frame.maxX
+        let tabFrame = colors.frame
+        let previewFrame = control("carrierPreview").frame
         let save = app.buttons["savePalette"]
         app.buttons["自訂"].tap()
         XCTAssertTrue(background.waitForExistence(timeout: 3))
@@ -49,12 +50,14 @@ final class ColorInvoControlInteractionUITests: XCTestCase {
         let name = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "配色名稱")).firstMatch
         for text in ["Ocean", " 2"] {
             if text == "Ocean" {
-                XCTAssertLessThan(colors.frame.maxX, save.frame.minX)
-                XCTAssertEqual(save.frame.maxX, expandedRight, accuracy: 4)
-                XCTAssertEqual(colors.frame.midY, save.frame.midY, accuracy: 1)
+                XCTAssertLessThan(save.frame.maxY, colors.frame.minY)
+                XCTAssertEqual(save.frame.maxX, tabFrame.maxX, accuracy: 4)
+                XCTAssertEqual(colors.frame, tabFrame)
+                XCTAssertEqual(control("carrierPreview").frame, previewFrame)
                 save.tap()
             } else {
-                XCTAssertEqual(colors.frame.maxX, expandedRight, accuracy: 1)
+                XCTAssertEqual(colors.frame, tabFrame)
+                XCTAssertEqual(control("carrierPreview").frame, previewFrame)
                 saved.tap()
                 XCTAssertFalse(app.buttons["panel.colors"].exists)
                 app.buttons["renamePalette"].tap()
