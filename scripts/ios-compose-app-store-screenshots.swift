@@ -23,7 +23,7 @@ for capture in [styles, colors] {
 
 let english = CommandLine.arguments.dropFirst(3).first == "en-US"
 let panels = [
-    ("01-widget", english ? "Scan at checkout" : "結帳時是載具", english ? "Style your screen" : "平常是裝飾", NSColor(srgbRed: 0.90, green: 0.94, blue: 0.93, alpha: 1)),
+    ("01-widget", english ? "Style your barcode" : "裝飾你的載具", "", NSColor(srgbRed: 0.90, green: 0.94, blue: 0.93, alpha: 1)),
     ("02-wallpaper", english ? "One wallpaper" : "一張桌布", english ? "Three palettes" : "三組配色", NSColor(srgbRed: 0.94, green: 0.93, blue: 0.89, alpha: 1)),
     ("03-styles", english ? "Same colors" : "同一組配色", english ? "Different styles" : "換個樣式", NSColor(srgbRed: 0.87, green: 0.92, blue: 0.96, alpha: 1)),
 ]
@@ -38,12 +38,12 @@ for (index, panel) in panels.enumerated() {
     let ink = NSColor(srgbRed: 0.10, green: 0.19, blue: 0.21, alpha: 1)
     func headline(_ line: String, at y: CGFloat) {
         let text = NSAttributedString(string: line, attributes: [
-            .font: NSFont.systemFont(ofSize: english ? 124 : 132, weight: .bold), .foregroundColor: ink,
+            .font: NSFont.systemFont(ofSize: english ? (index == 0 ? 116 : 124) : 132, weight: .bold), .foregroundColor: ink,
         ])
         text.draw(at: CGPoint(x: (1284 - text.size().width) / 2, y: y))
     }
-    headline(panel.1, at: 2500)
-    headline(panel.2, at: 2336)
+    headline(panel.1, at: panel.2.isEmpty ? 2418 : 2500)
+    if !panel.2.isEmpty { headline(panel.2, at: 2336) }
     func rounded(_ image: CGImage, _ rect: CGRect, radius: CGFloat) {
         let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
         context.saveGState()
