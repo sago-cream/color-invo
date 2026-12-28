@@ -8,7 +8,9 @@ import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Build
-import android.util.AtomicFile
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import kotlinx.coroutines.ensureActive
 import androidx.core.graphics.scale
 import androidx.glance.appwidget.updateAll
 import dev.hsichen.colorinvo.domain.RgbaColor
@@ -33,15 +35,15 @@ interface CarrierRepository {
 }
 
 class LocalCarrierRepository(private val context: Context) : CarrierRepository {
-    private val previewMutex = Mutex()
+    private companion object { val previewMutex = Mutex() }
     private val store = CarrierStore(context)
-    private val previewFile = AtomicFile(File(context.filesDir, "wallpaper-preview.jpg"))
+    private val previewFile = File(context.filesDir, "wallpaper-preview.jpg")
 
     override val refreshPending get() = store.refreshPending
     override fun load() = store.load()
 
     override suspend fun loadPreview(): Bitmap? = withContext(Dispatchers.IO) {
-        runCatching { previewFile.openRead().use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        runCatching { previewFile.inputStream().use { BitmapFactory.decodeStream(it) } }.getOrNull()
     }
 
     override suspend fun analyze(uri: Uri): WallpaperAnalysis? = withContext(Dispatchers.IO) {
@@ -57,14 +59,15 @@ class LocalCarrierRepository(private val context: Context) : CarrierRepository {
 
     override suspend fun savePreview(preview: Bitmap) = withContext(Dispatchers.IO) {
         previewMutex.withLock {
-        val stream = previewFile.startWrite()
-        try {
-            check(preview.compress(Bitmap.CompressFormat.JPEG, 76, stream))
-            previewFile.finishWrite(stream)
-        } catch (error: Exception) {
-            previewFile.failWrite(stream)
-            throw error
-        }
+            val staged = File.createTempFile("preview-", ".jpg", context.filesDir)
+            try {
+                staged.outputStream().use { check(preview.compress(Bitmap.CompressFormat.JPEG, 76, it)) }
+                ensureActive()
+                Files.move(staged.toPath(), previewFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                Unit
+            } finally {
+                staged.delete()
+            }
         }
     }
 

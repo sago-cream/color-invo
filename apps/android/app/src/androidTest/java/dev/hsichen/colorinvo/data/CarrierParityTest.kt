@@ -130,6 +130,19 @@ class CarrierParityTest {
         }
     }
 
+    @Test fun previewWriteFailurePreservesSelection() = runBlocking {
+        withModel { model, repository ->
+            repository.failPreview = true
+            model.loadWallpaper(Uri.parse("content://test/new"))
+            repository.newImage.complete(WallpaperAnalysis(createBitmap(8, 8), listOf(RgbaColor(0x70D6FF))))
+            withTimeout(5000) { while (model.state.value.isAnalyzingWallpaper) delay(10) }
+            assertTrue(model.state.value.wallpaperError)
+            assertNull(model.state.value.wallpaperPreview)
+            assertTrue(model.state.value.settings.dominantColors.isEmpty())
+            assertTrue(repository.saved.isEmpty())
+        }
+    }
+
     @Test fun unreadableWallpaperKeepsThePreviousSelection() = runBlocking {
         withModel { model, repository ->
             model.loadWallpaper(Uri.parse("content://test/new"))
@@ -178,7 +191,10 @@ class CarrierParityTest {
         override suspend fun analyze(uri: Uri) = withContext(NonCancellable) {
             if (uri.lastPathSegment == "old") oldImage.await() else newImage.await()
         }
-        override suspend fun savePreview(preview: Bitmap) = Unit
+        var failPreview = false
+        override suspend fun savePreview(preview: Bitmap) {
+            if (failPreview) throw java.io.IOException()
+        }
         override suspend fun save(settings: CarrierSettings): Boolean {
             saveGate?.await()
             saved += settings
