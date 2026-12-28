@@ -246,109 +246,69 @@ enum WallpaperPaletteGenerator {
                 continue
             }
 
-            let red = Double(pixels[offset]) / 255
-            let green = Double(pixels[offset + 1]) / 255
-            let blue = Double(pixels[offset + 2]) / 255
-            let saturation = saturation(red: red, green: green, blue: blue)
-            let key = quantizedKey(red: red, green: green, blue: blue)
-            let weight = 1 + saturation * 0.35
+            let color = RGBAColor(red: Double(pixels[offset]) / (255 * alpha),
+                                  green: Double(pixels[offset + 1]) / (255 * alpha),
+                                  blue: Double(pixels[offset + 2]) / (255 * alpha))
+            let hsb = color.hueSaturationBrightness
+            let chroma = hsb.brightness * hsb.saturation
+            // Merge light and dark areas of the same hue. Avoid assigning gray pixels to red.
+            let key = chroma < 0.055 ? -1 : Int((hsb.hue * 24).rounded()) % 24
+            let weight = 0.25 + chroma
             var bucket = buckets[key] ?? ColorBucket()
 
             bucket.weight += weight
-            bucket.red += red * weight
-            bucket.green += green * weight
-            bucket.blue += blue * weight
+            bucket.red += color.red * weight
+            bucket.green += color.green * weight
+            bucket.blue += color.blue * weight
             buckets[key] = bucket
         }
 
-        let candidates = buckets.values
-            .map { bucket -> PaletteSource in
-                let color = RGBAColor(
-                    red: bucket.red / bucket.weight,
-                    green: bucket.green / bucket.weight,
-                    blue: bucket.blue / bucket.weight
-                )
-                let hsb = color.hueSaturationBrightness
-                let score = bucket.weight * (0.72 + hsb.saturation * 0.56)
-
-                return PaletteSource(color: color, score: score)
-            }
-            .sorted { $0.score > $1.score }
-
-        var selected: [RGBAColor] = []
-
-        for minimumDistance in [0.28, 0.18, 0.10] {
-            for candidate in candidates where selected.count < 3 {
-                guard selected.allSatisfy({
-                    candidate.color.perceptualDistance(to: $0) >= minimumDistance
-                }) else {
-                    continue
+        // Select separated hue families before allowing nearby shades. Ignore isolated pixels.
+        let candidates = buckets.keys.sorted().filter { $0 >= 0 && buckets[$0]!.weight >= 3 }
+        var selected: [Int] = []
+        for separation in [4, 2] {
+            while selected.count < 3 {
+                let eligible = candidates.filter { key in
+                    selected.allSatisfy { other in
+                        let distance = abs(key - other)
+                        return min(distance, 24 - distance) >= separation
+                    }
                 }
-
-                selected.append(candidate.color)
+                guard let best = eligible.max(by: { buckets[$0]!.weight < buckets[$1]!.weight }) else { break }
+                selected.append(best)
             }
         }
-
-        return selected
+        if selected.isEmpty, let neutral = buckets[-1] { return [neutral.color] }
+        return selected.compactMap { buckets[$0]?.color }
     }
 
     static func palettes(from sourceColors: [RGBAColor]) -> [BarcodePalette] {
-        guard let firstSourceColor = sourceColors.first else {
-            return []
-        }
-
+        guard let first = sourceColors.first else { return [] }
         let names = ["桌布主色", "桌布副色", "桌布點綴"]
-        let hueOffsets = [0.00, 0.50, 0.08]
-        let fallbackSourceHueOffsets = [0.00, 0.08, 0.92]
-        let backgroundMixAmounts = [0.54, 0.68, 0.82]
-        let barBrightness = [0.25, 0.23, 0.19]
-
         return names.indices.map { index in
-            let sourceColor = sourceColors.indices.contains(index)
-                ? sourceColors[index]
-                : fallbackColor(from: firstSourceColor, hueOffset: fallbackSourceHueOffsets[index])
-            let hsb = sourceColor.hueSaturationBrightness
-            let backgroundColor = scannerSafeBackground(
-                from: sourceColor,
-                whiteMixAmount: backgroundMixAmounts[index]
-            )
-            let hue = scannerSafeHue(hsb.hue + hueOffsets[index])
-            let barColor = scannerSafeBarColor(
-                RGBAColor(
-                    hue: hue,
-                    saturation: max(0.48, min(0.76, hsb.saturation + 0.24)),
-                    brightness: barBrightness[index]
-                ),
-                backgroundColor: backgroundColor
-            )
-
+            let source = sourceColors.indices.contains(index) ? sourceColors[index] : first
+            let hsb = source.hueSaturationBrightness
+            let neutral = hsb.saturation * hsb.brightness < 0.055
+            // With fewer than three hues, vary the paper tint instead of inventing colors.
+            let strength = sourceColors.count == 1 ? [0.52, 1.0, 0.23][index]
+                : index < sourceColors.count ? 1.0 : 0.44
+            let paper = RGBAColor(hue: hsb.hue,
+                                  saturation: neutral ? 0 : min(0.42, max(0.18, hsb.saturation * 0.52)) * strength,
+                                  brightness: neutral ? [0.91, 0.82, 1.0][index] : 0.98)
+            let background = scannerSafeBackground(from: paper)
+            let ink = RGBAColor(hue: scannerSafeHue(hsb.hue), saturation: neutral ? 0 : 0.64, brightness: 0.19)
             return scannerValidatedPalette(
                 name: names[index],
-                barColor: barColor,
-                backgroundColor: backgroundColor
+                barColor: scannerSafeBarColor(ink, backgroundColor: background),
+                backgroundColor: background
             )
         }
     }
 
-    private static func scannerSafeBackground(
-        from color: RGBAColor,
-        whiteMixAmount: Double
-    ) -> RGBAColor {
-        let targetReflectance = BarcodePalette.minimumBackgroundReflectance + 0.04
-        let requiredMix: Double
-        if color.red >= targetReflectance {
-            requiredMix = whiteMixAmount
-        } else {
-            requiredMix = max(
-                whiteMixAmount,
-                (targetReflectance - color.red) / max(0.01, 1 - color.red)
-            )
-        }
-
-        return color.mixed(
-            with: RGBAColor(hex: 0xFFFFFF),
-            amount: min(0.96, requiredMix)
-        )
+    private static func scannerSafeBackground(from color: RGBAColor) -> RGBAColor {
+        let target = BarcodePalette.minimumBackgroundReflectance + 0.04
+        guard color.red < target else { return color }
+        return color.mixed(with: RGBAColor(hex: 0xFFFFFF), amount: (target - color.red) / (1 - color.red))
     }
 
     private static func scannerSafeBarColor(
@@ -412,19 +372,6 @@ enum WallpaperPaletteGenerator {
         )
     }
 
-    private static func fallbackColor(
-        from color: RGBAColor,
-        hueOffset: Double
-    ) -> RGBAColor {
-        let hsb = color.hueSaturationBrightness
-
-        return RGBAColor(
-            hue: hsb.hue + hueOffset,
-            saturation: max(0.32, min(0.76, hsb.saturation + 0.12)),
-            brightness: max(0.44, hsb.brightness)
-        )
-    }
-
     private static func scannerSafeHue(_ hue: Double) -> Double {
         let normalizedHue = hue - floor(hue)
         let degrees = normalizedHue * 360
@@ -436,24 +383,6 @@ enum WallpaperPaletteGenerator {
         return normalizedHue
     }
 
-    private static func quantizedKey(red: Double, green: Double, blue: Double) -> Int {
-        let redBucket = Int(red * 255) / 32
-        let greenBucket = Int(green * 255) / 32
-        let blueBucket = Int(blue * 255) / 32
-
-        return redBucket << 8 | greenBucket << 4 | blueBucket
-    }
-
-    private static func saturation(red: Double, green: Double, blue: Double) -> Double {
-        let maximum = max(red, green, blue)
-        let minimum = min(red, green, blue)
-
-        guard maximum > 0 else {
-            return 0
-        }
-
-        return (maximum - minimum) / maximum
-    }
 }
 
 private struct ColorBucket {
@@ -461,11 +390,10 @@ private struct ColorBucket {
     var red = 0.0
     var green = 0.0
     var blue = 0.0
-}
 
-private struct PaletteSource {
-    let color: RGBAColor
-    let score: Double
+    var color: RGBAColor {
+        RGBAColor(red: red / weight, green: green / weight, blue: blue / weight)
+    }
 }
 
 private extension RGBAColor {
@@ -534,27 +462,5 @@ private extension RGBAColor {
             blue: blue * retainedAmount + color.blue * clampedAmount,
             alpha: alpha * retainedAmount + color.alpha * clampedAmount
         )
-    }
-
-    func perceptualDistance(to color: RGBAColor) -> Double {
-        let redDelta = (red - color.red) * 0.30
-        let greenDelta = (green - color.green) * 0.59
-        let blueDelta = (blue - color.blue) * 0.11
-        let hueDelta = hueDistance(to: color) * 0.40
-
-        return sqrt(
-            redDelta * redDelta
-                + greenDelta * greenDelta
-                + blueDelta * blueDelta
-                + hueDelta * hueDelta
-        )
-    }
-
-    private func hueDistance(to color: RGBAColor) -> Double {
-        let hue = hueSaturationBrightness.hue
-        let otherHue = color.hueSaturationBrightness.hue
-        let difference = abs(hue - otherHue)
-
-        return min(difference, 1 - difference)
     }
 }

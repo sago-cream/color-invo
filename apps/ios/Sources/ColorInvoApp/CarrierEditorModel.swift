@@ -320,7 +320,7 @@ final class CarrierEditorModel: ObservableObject {
         wallpaperPreviewImage = result.previewImage
         importedColors = result.sourceColors
         if let data = try? JSONEncoder().encode(importedColors) {
-            UserDefaults.standard.set(data, forKey: "importedWallpaperColors")
+            UserDefaults.standard.set(data, forKey: "wallpaperHueSamples")
         }
         wallpaperDominantColors = result.sourceColors
         wallpaperPalettes = result.palettes
@@ -375,9 +375,22 @@ actor CarrierAppPipeline {
         let previewImage = usesShowcaseData
             ? WallpaperPreviewStore.showcaseImage()
             : WallpaperPreviewStore.load()
-        let storedColors = UserDefaults.standard.data(forKey: "importedWallpaperColors")
+        let storedColors = UserDefaults.standard.data(forKey: "wallpaperHueSamples")
             .flatMap { try? JSONDecoder().decode([RGBAColor].self, from: $0) }
-        let importedColors = usesShowcaseData ? settings.wallpaperDominantColors : storedColors ?? settings.wallpaperDominantColors
+        let importedColors: [RGBAColor]
+        if usesShowcaseData {
+            importedColors = settings.wallpaperDominantColors
+        } else if let storedColors {
+            importedColors = storedColors
+        } else if let image = previewImage?.image.cgImage {
+            // Re-sample pre-upgrade wallpapers without replacing the applied palette.
+            importedColors = WallpaperPaletteGenerator.representativeColors(from: image)
+            if let data = try? JSONEncoder().encode(importedColors) {
+                UserDefaults.standard.set(data, forKey: "wallpaperHueSamples")
+            }
+        } else {
+            importedColors = settings.wallpaperDominantColors
+        }
         let palettes = usesShowcaseData
             ? BarcodePalette.showcaseOptions
             : WallpaperPaletteGenerator.palettes(from: importedColors)
