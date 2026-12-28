@@ -250,22 +250,26 @@ enum WallpaperPaletteGenerator {
         }
 
         // Select separated hue families before allowing nearby shades. Ignore isolated pixels.
-        let candidates = buckets.keys.sorted().filter { $0 >= 0 && buckets[$0]!.weight >= 3 }
-        var selected: [Int] = []
-        for separation in [4, 2] {
-            while selected.count < 3 {
-                let eligible = candidates.filter { key in
-                    selected.allSatisfy { other in
-                        let distance = abs(key - other)
-                        return min(distance, 24 - distance) >= separation
-                    }
+        let candidates = buckets.filter { $0.key >= 0 && $0.value.weight >= 3 }
+            .sorted { lhs, rhs in
+                lhs.value.weight == rhs.value.weight ? lhs.key < rhs.key : lhs.value.weight > rhs.value.weight
+            }
+            .map { $0.value.color }
+        var selected: [RGBAColor] = []
+        // Measure actual hue angles, not bucket indices. Teal and blue can land in adjacent bins.
+        for separation in [60.0, 18.0] {
+            for color in candidates where selected.count < 3 {
+                let hue = color.hueSaturationBrightness.hue
+                if selected.allSatisfy({ other in
+                    let distance = abs(hue - other.hueSaturationBrightness.hue)
+                    return min(distance, 1 - distance) * 360 >= separation
+                }) {
+                    selected.append(color)
                 }
-                guard let best = eligible.max(by: { buckets[$0]!.weight < buckets[$1]!.weight }) else { break }
-                selected.append(best)
             }
         }
         if selected.isEmpty, let neutral = buckets[-1] { return [neutral.color] }
-        return selected.compactMap { buckets[$0]?.color }
+        return selected
     }
 
     static func palettes(from sourceColors: [RGBAColor]) -> [BarcodePalette] {
