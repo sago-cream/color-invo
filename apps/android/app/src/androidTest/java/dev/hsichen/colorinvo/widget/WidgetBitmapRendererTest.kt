@@ -37,6 +37,19 @@ class WidgetBitmapRendererTest {
         }
     }
 
+    @Test fun minimumWidthPreservesNarrowBarsAtLowDensity() {
+        val settings = CarrierSettings("/+++++++", BarcodePalette.Classic, decoration = Decoration.NONE)
+        for ((density, width) in listOf(0.75f to 188, 1f to 250, 2f to 500, 3f to 500)) {
+            assertEquals(width, widgetPixels(250f, density))
+            val bitmap = WidgetBitmapRenderer.render(context, settings, width, widgetPixels(110f, density))
+            val row = (0 until width).map { Color.red(bitmap.getPixel(it, bitmap.height / 2)) < 128 }
+            assertEquals(50, row.zipWithNext().count { (left, right) -> !left && right })
+            assertFalse(row.first())
+            assertFalse(row.last())
+            bitmap.recycle()
+        }
+    }
+
     @Test fun legacyUnsafePaletteFallsBackOnlyInTheSavedWidget() {
         val unsafe = BarcodePalette("legacy", RgbaColor(0xFF0000), RgbaColor(0x222222))
         val settings = CarrierSettings("/ABC1234", unsafe, decoration = Decoration.NONE)
