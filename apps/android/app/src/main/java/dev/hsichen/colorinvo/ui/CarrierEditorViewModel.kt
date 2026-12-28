@@ -23,6 +23,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class CarrierEditorState(
     val settings: CarrierSettings,
@@ -49,42 +51,72 @@ class CarrierEditorViewModel(
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(application, LocalCarrierRepository(application))
 
+    private companion object {
+        val storeMutex = Mutex()
+        var closingWriter: Job? = null
+    }
+
     private val saveRequests = Channel<CarrierSettings?>(Channel.CONFLATED)
     private var wallpaperJob: Job? = null
     private var wallpaperRequest = 0
     private var paletteRevision = 0
     val state = mutableStateOf(repository.load().let { CarrierEditorState(it, refreshPending = repository.refreshPending, wallpaperPalettes = WallpaperPaletteGenerator.palettes(it.dominantColors)) })
 
+    private val writer = startSaving()
+
     // Closing the channel flushes the last debounced edit even if a refresh is suspended.
     override fun onCleared() {
+        closingWriter = writer
         saveRequests.close()
     }
 
     @OptIn(FlowPreview::class)
     private fun startSaving() = CoroutineScope(Dispatchers.Main.immediate).launch {
+        // A replacement editor can open while the previous editor is draining.
+        val previous = closingWriter
+        if (previous != null && !previous.isCompleted) {
+            val initial = state.value.settings
+            state.value = state.value.copy(writing = true)
+            previous.join()
+            val saved = repository.load()
+            val current = state.value
+            state.value = current.copy(
+                settings = if (current.settings === initial) saved else current.settings,
+                savedSettings = saved,
+                refreshPending = repository.refreshPending,
+                writing = false,
+                wallpaperPalettes = WallpaperPaletteGenerator.palettes(saved.dominantColors),
+            )
+        }
+        if (state.value.refreshPending && state.value.settings == state.value.savedSettings) scheduleSave()
         saveRequests.receiveAsFlow().debounce(350).collect { settings ->
             if (settings == null) return@collect
-            val changed = settings != state.value.savedSettings
-            if (!changed && !state.value.refreshPending) return@collect
-            state.value = state.value.copy(writing = true, saveError = false)
-            try {
-                if (changed) {
-                    check(repository.save(settings))
-                    state.value = state.value.copy(savedSettings = settings, refreshPending = true)
-                }
-                repository.updateWidgets()
-                state.value = state.value.copy(refreshPending = false)
-            } catch (_: Exception) {
-                state.value = state.value.copy(saveError = state.value.settings == settings)
-            } finally {
-                state.value = state.value.copy(writing = false)
+            storeMutex.withLock { write(settings) }
+        }
+    }
+
+    private suspend fun write(settings: CarrierSettings) {
+        val changed = settings != repository.load()
+        if (!changed && !state.value.refreshPending && !repository.refreshPending) {
+            state.value = state.value.copy(savedSettings = settings)
+            return
+        }
+        state.value = state.value.copy(writing = true, saveError = false)
+        try {
+            if (changed) {
+                check(repository.save(settings))
+                state.value = state.value.copy(savedSettings = settings, refreshPending = true)
             }
+            repository.updateWidgets()
+            state.value = state.value.copy(refreshPending = false)
+        } catch (_: Exception) {
+            state.value = state.value.copy(saveError = state.value.settings == settings)
+        } finally {
+            state.value = state.value.copy(writing = false)
         }
     }
 
     init {
-        startSaving()
-        if (state.value.refreshPending) scheduleSave()
         viewModelScope.launch {
             val preview = repository.loadPreview()
             if (wallpaperRequest == 0) state.value = state.value.copy(wallpaperPreview = preview)

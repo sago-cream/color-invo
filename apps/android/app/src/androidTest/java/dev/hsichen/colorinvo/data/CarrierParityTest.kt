@@ -117,6 +117,32 @@ class CarrierParityTest {
         }
     }
 
+    @Test fun reopenedEditorWritesAfterTheClosingEditorsRevert() = runBlocking {
+        withContext(Dispatchers.Main) {
+            val gate = CompletableDeferred<Unit>()
+            val repository = FakeRepository().apply { refreshGate = gate }
+            val first = CarrierEditorViewModel(application, repository)
+            val owner = ViewModelStore().apply { put("first", first) }
+            first.updateCarrierSuffix("XYZ5678")
+            withTimeout(5000) { repository.refreshStarted.await() }
+            first.updateCarrierSuffix("ABC1234")
+            owner.clear()
+            val second = CarrierEditorViewModel(application, repository)
+            val replacement = ViewModelStore().apply { put("second", second) }
+            try {
+                second.updateCarrierSuffix("NEW1234")
+                delay(450)
+                assertEquals(1, repository.saved.size)
+                gate.complete(Unit)
+                withTimeout(5000) { while (!second.state.value.widgetIsReady) delay(10) }
+                assertEquals(listOf("/XYZ5678", "/ABC1234", "/NEW1234"), repository.saved.map { it.carrierCode })
+            } finally {
+                gate.complete(Unit)
+                replacement.clear()
+            }
+        }
+    }
+
     @Test fun reopeningRetriesPendingRefreshWithoutRewritingSettings() = runBlocking {
         withContext(Dispatchers.Main) {
             val repository = FakeRepository(refreshPending = true)
@@ -202,7 +228,7 @@ class CarrierParityTest {
         val oldImage = CompletableDeferred<WallpaperAnalysis?>()
         val newImage = CompletableDeferred<WallpaperAnalysis?>()
         var saveGate: CompletableDeferred<Unit>? = null
-        override fun load() = CarrierSettings(carrierCode = "/ABC1234")
+        override fun load() = saved.lastOrNull() ?: CarrierSettings(carrierCode = "/ABC1234")
         override suspend fun loadPreview(): Bitmap? = null
         override suspend fun analyze(uri: Uri) = withContext(NonCancellable) {
             if (uri.lastPathSegment == "old") oldImage.await() else newImage.await()
