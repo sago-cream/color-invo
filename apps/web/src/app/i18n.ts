@@ -39,10 +39,7 @@ export const COPY = {
                 },
                 demoAlt:
                     'ColorInvo app screen showing palette choices and a widget preview in Traditional Chinese',
-                introTitle: [
-                    'A barcode at checkout.',
-                    'A touch of style on your Home Screen.',
-                ],
+                introTitle: ['Style your barcode'],
                 lede: 'Extract colors from your wallpaper, add the decoration you like, and keep your carrier ready at hand as the perfect Home Screen accessory.',
                 mixer: {
                     title: 'Mix your own barcode colors.',
@@ -266,7 +263,7 @@ export const COPY = {
                     src: '/app-store-badge-zh.svg',
                 },
                 demoAlt: '條色盤的配色選項與小工具預覽',
-                introTitle: ['結帳時是載具，', '平常是裝飾。'],
+                introTitle: ['裝飾你的載具'],
                 lede: '從桌布提取配色，搭配喜歡的裝飾，讓載具隨手可用，也成為手機桌面的完美配件。',
                 mixer: {
                     title: '調出你的載具配色。',
