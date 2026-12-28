@@ -21,10 +21,11 @@ for capture in [styles, colors] {
     precondition(capture.width == 1320 && capture.height == 2868)
 }
 
+let english = CommandLine.arguments.dropFirst(3).first == "en-US"
 let panels = [
-    ("01-widget", "結帳時是載具", "平常是裝飾", NSColor(srgbRed: 0.90, green: 0.94, blue: 0.93, alpha: 1)),
-    ("02-wallpaper", "一張桌布", "三組配色", NSColor(srgbRed: 0.94, green: 0.93, blue: 0.89, alpha: 1)),
-    ("03-styles", "同一組配色", "換個樣式", NSColor(srgbRed: 0.87, green: 0.92, blue: 0.96, alpha: 1)),
+    ("01-widget", english ? "Scan at checkout" : "結帳時是載具", english ? "Style your screen" : "平常是裝飾", NSColor(srgbRed: 0.90, green: 0.94, blue: 0.93, alpha: 1)),
+    ("02-wallpaper", english ? "One wallpaper" : "一張桌布", english ? "Three palettes" : "三組配色", NSColor(srgbRed: 0.94, green: 0.93, blue: 0.89, alpha: 1)),
+    ("03-styles", english ? "Same colors" : "同一組配色", english ? "Different styles" : "換個樣式", NSColor(srgbRed: 0.87, green: 0.92, blue: 0.96, alpha: 1)),
 ]
 for (index, panel) in panels.enumerated() {
     let context = CGContext(data: nil, width: 1284, height: 2778, bitsPerComponent: 8,
@@ -37,7 +38,7 @@ for (index, panel) in panels.enumerated() {
     let ink = NSColor(srgbRed: 0.10, green: 0.19, blue: 0.21, alpha: 1)
     func headline(_ line: String, at y: CGFloat) {
         let text = NSAttributedString(string: line, attributes: [
-            .font: NSFont.systemFont(ofSize: 132, weight: .bold), .foregroundColor: ink,
+            .font: NSFont.systemFont(ofSize: english ? 124 : 132, weight: .bold), .foregroundColor: ink,
         ])
         text.draw(at: CGPoint(x: (1284 - text.size().width) / 2, y: y))
     }
