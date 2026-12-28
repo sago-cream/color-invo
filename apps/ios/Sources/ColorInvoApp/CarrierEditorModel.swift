@@ -112,14 +112,6 @@ final class CarrierEditorModel: ObservableObject {
         return waveColor
     }
 
-    var canResetWallpaperPalette: Bool {
-        guard let wallpaperBasePalette else {
-            return false
-        }
-
-        return !draftPalette.hasSameColors(as: wallpaperBasePalette)
-    }
-
     var hasWallpaperColors: Bool {
         !wallpaperPalettes.isEmpty
     }
@@ -182,19 +174,6 @@ final class CarrierEditorModel: ObservableObject {
         wallpaperDominantColors = importedColors
         waveColor = waveColor(for: palette)
         paletteRevision += 1
-    }
-
-    func resetPaletteToWallpaper() {
-        guard let wallpaperBasePalette, draftPalette != wallpaperBasePalette else {
-            return
-        }
-
-        draftPalette = wallpaperBasePalette
-        paletteRevision += 1
-    }
-
-    func useClassicPalette() {
-        updatePalette(.classic)
     }
 
     func updateBackgroundColor(_ color: Color) {

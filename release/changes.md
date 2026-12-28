@@ -1,5 +1,7 @@
 Changes since 0.2.0 (d6ecb3352d4cc6e7028ab08e007f9d1fdc801cd4)
 
+- fix(ios): simplify palette editing and separate wallpaper controls (#29)
+- chore(release): prepare 0.3.0 for iOS (#26)
 - feat(ios): separate carrier, style and palette editing (#24)
 - feat(store): show the finished widget, wallpaper colors and styles (#25)
 - feat(web): preview widget colors and explain barcode contrast (#23)
