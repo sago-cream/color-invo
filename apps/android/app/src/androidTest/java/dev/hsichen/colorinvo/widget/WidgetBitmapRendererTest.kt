@@ -61,9 +61,10 @@ class WidgetBitmapRendererTest {
         }
     }
 
-    private fun decode(bitmap: Bitmap, y: Int): String {
-        val row = BitArray(bitmap.width)
-        for (x in 0 until bitmap.width) if (Color.red(bitmap.getPixel(x, y)) < 128) row.set(x)
-        return Code39Reader().decodeRow(y, row, null).text
-    }
+}
+
+internal fun decode(bitmap: Bitmap, y: Int): String {
+    val row = BitArray(bitmap.width)
+    for (x in 0 until bitmap.width) if (Color.red(bitmap.getPixel(x, y)) < 128) row.set(x)
+    return Code39Reader().decodeRow(y, row, null).text
 }
