@@ -136,6 +136,8 @@ class CarrierParityTest {
                 gate.complete(Unit)
                 withTimeout(5000) { while (second.state.value.restoring) delay(10) }
                 assertEquals("/ABC1234", second.state.value.settings.carrierCode)
+                delay(450) // A rejected toggle must not survive the debounce window.
+                assertEquals(2, repository.saved.size)
                 assertEquals(repository.saved.last(), second.state.value.settings)
                 second.updateCarrierSuffix("NEW1234")
                 withTimeout(5000) { while (!second.state.value.widgetIsReady) delay(10) }

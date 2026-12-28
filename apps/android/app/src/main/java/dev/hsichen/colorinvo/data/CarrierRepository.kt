@@ -35,7 +35,6 @@ interface CarrierRepository {
 }
 
 class LocalCarrierRepository(private val context: Context) : CarrierRepository {
-    private companion object { val previewMutex = Mutex() }
     private val store = CarrierStore(context)
     private val previewFile = File(context.filesDir, "wallpaper-preview.jpg")
 
@@ -117,5 +116,8 @@ class LocalCarrierRepository(private val context: Context) : CarrierRepository {
         return preview
     }
 
-    private companion object { const val MAXIMUM_DIMENSION = 900 }
+    private companion object {
+        const val MAXIMUM_DIMENSION = 900
+        val previewMutex = Mutex()
+    }
 }
