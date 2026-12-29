@@ -464,7 +464,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.hsichen.colorinvo;
 				PRODUCT_NAME = ColorInvo;
 				PROVISIONING_PROFILE_SPECIFIER = "$(COLORINVO_APP_PROFILE)";
@@ -560,7 +560,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.hsichen.colorinvo.widget;
 				PRODUCT_NAME = ColorInvoWidget;
 				PROVISIONING_PROFILE_SPECIFIER = "$(COLORINVO_WIDGET_PROFILE)";
@@ -581,7 +581,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.hsichen.colorinvo.widget;
 				PRODUCT_NAME = ColorInvoWidget;
 				PROVISIONING_PROFILE_SPECIFIER = "$(COLORINVO_WIDGET_PROFILE)";
@@ -603,7 +603,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.hsichen.colorinvo;
 				PRODUCT_NAME = ColorInvo;
 				PROVISIONING_PROFILE_SPECIFIER = "$(COLORINVO_APP_PROFILE)";
