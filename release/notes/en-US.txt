@@ -1,3 +1,3 @@
-- Save custom color palettes
-- Hide the wallpaper while trying out colors
-- Redesigned interface
+- fix(ios): protect carrier edits and wallpaper imports and localize widget guidance [skip testflight] (#32)
+- fix(android): keep carrier edits and rendered widget content consistent (#31)
+- feat(web): use 裝飾你的載具 and Style your barcode (#38)

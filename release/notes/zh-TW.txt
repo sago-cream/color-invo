@@ -1,3 +1,3 @@
-- 儲存自訂配色
-- 試色時可以隱藏桌布
-- 介面重新設計
+- TODO: translate fix(ios): protect carrier edits and wallpaper imports and localize widget guidance [skip testflight] (#32)
+- TODO: translate fix(android): keep carrier edits and rendered widget content consistent (#31)
+- TODO: translate feat(web): use 裝飾你的載具 and Style your barcode (#38)
