@@ -20,12 +20,12 @@ final class CarrierEditorModel: ObservableObject {
     @Published private(set) var decoration: CarrierDecoration = .cat
     @Published private(set) var showsBarcodeValue = true
 
-    @Published var showsWallpaper = !UserDefaults.standard.bool(forKey: "hideWallpaper") {
-        didSet { UserDefaults.standard.set(!showsWallpaper, forKey: "hideWallpaper") }
+    @Published var showsWallpaper = !UserDefaults.standard.bool(forKey: ColorInvoRuntime.preferenceKey("hideWallpaper")) {
+        didSet { UserDefaults.standard.set(!showsWallpaper, forKey: ColorInvoRuntime.preferenceKey("hideWallpaper")) }
     }
 
     @Published private(set) var savedPalettes: [BarcodePalette] = {
-        guard let data = UserDefaults.standard.data(forKey: "savedPalettes") else { return [] }
+        guard let data = UserDefaults.standard.data(forKey: ColorInvoRuntime.preferenceKey("savedPalettes")) else { return [] }
         return (try? JSONDecoder().decode([BarcodePalette].self, from: data)) ?? []
     }()
 
@@ -53,7 +53,7 @@ final class CarrierEditorModel: ObservableObject {
 
     private func persistPalettes() {
         guard let data = try? JSONEncoder().encode(savedPalettes) else { return }
-        UserDefaults.standard.set(data, forKey: "savedPalettes")
+        UserDefaults.standard.set(data, forKey: ColorInvoRuntime.preferenceKey("savedPalettes"))
     }
 
     func applySavedPalette(_ palette: BarcodePalette) {
@@ -65,7 +65,6 @@ final class CarrierEditorModel: ObservableObject {
     private var wallpaperTask: Task<Void, Never>?
     private var wallpaperRequestID = UUID()
     private var hasLoadedInitialState = false
-    private var isLoadingInitialState = false
     private var paletteRevision = 0
 
     init(pipeline: CarrierAppPipeline = CarrierAppPipeline()) {
@@ -120,20 +119,11 @@ final class CarrierEditorModel: ObservableObject {
         carrierSuffix.count > 7 || carrierSuffix.range(of: #"[^0-9A-Z+.-]"#, options: .regularExpression) != nil
     }
 
-    func start() async {
-        guard !hasLoadedInitialState, !isLoadingInitialState else {
-            return
-        }
-
-        isLoadingInitialState = true
-        defer {
-            isLoadingInitialState = false
-        }
-
+    func start() async -> Bool {
+        if hasLoadedInitialState { return true }
         let snapshot = await pipeline.loadInitialSnapshot()
-        guard !Task.isCancelled else {
-            return
-        }
+        guard !Task.isCancelled else { return false }
+        if hasLoadedInitialState { return true }
 
         apply(snapshot)
         if !ColorInvoRuntime.showcaseDataEnabled,
@@ -142,11 +132,12 @@ final class CarrierEditorModel: ObservableObject {
             restore(draft)
         }
         hasLoadedInitialState = true
+        return true
     }
 
     func updateCarrierSuffix(_ newValue: String) {
-        let suffix = CarrierCode.normalize(newValue)
-            .replacingOccurrences(of: "/", with: "")
+        let input = CarrierCode.normalize(newValue)
+        let suffix = input.hasPrefix("/") ? String(input.dropFirst()) : input
         let nextCode = suffix.isEmpty ? "" : "/\(suffix)"
         guard draftCode != nextCode else {
             return
@@ -316,10 +307,16 @@ final class CarrierEditorModel: ObservableObject {
             return
         }
 
+        do {
+            try result.staged?.commit()
+        } catch {
+            showWallpaperFailure(requestID: requestID)
+            return
+        }
         showsWallpaper = true
         wallpaperPreviewImage = result.previewImage
         importedColors = result.sourceColors
-        if let data = try? JSONEncoder().encode(importedColors) {
+        if !ColorInvoRuntime.showcaseDataEnabled, let data = try? JSONEncoder().encode(importedColors) {
             UserDefaults.standard.set(data, forKey: "wallpaperHueSamples")
         }
         wallpaperDominantColors = result.sourceColors
@@ -355,7 +352,8 @@ struct CarrierEditorSnapshot: Sendable {
 }
 
 struct WallpaperPipelineResult: Sendable {
-    let previewImage: WallpaperPreviewImage?
+    let previewImage: WallpaperPreviewImage
+    let staged: StagedWallpaper?
     let sourceColors: [RGBAColor]
     let palettes: [BarcodePalette]
 }
@@ -375,13 +373,12 @@ actor CarrierAppPipeline {
         let previewImage = usesShowcaseData
             ? WallpaperPreviewStore.showcaseImage()
             : WallpaperPreviewStore.load()
-        let storedColors = UserDefaults.standard.data(forKey: "wallpaperHueSamples")
-            .flatMap { try? JSONDecoder().decode([RGBAColor].self, from: $0) }
         let importedColors: [RGBAColor]
         if usesShowcaseData {
             importedColors = previewImage?.image.cgImage.map { WallpaperPaletteGenerator.representativeColors(from: $0) }
                 ?? settings.wallpaperDominantColors
-        } else if let storedColors {
+        } else if let data = UserDefaults.standard.data(forKey: "wallpaperHueSamples"),
+                  let storedColors = try? JSONDecoder().decode([RGBAColor].self, from: data) {
             importedColors = storedColors
         } else if let image = previewImage?.image.cgImage {
             // Re-sample pre-upgrade wallpapers without replacing the applied palette.
@@ -412,10 +409,6 @@ actor CarrierAppPipeline {
             return nil
         }
 
-        return WallpaperPipelineResult(
-            previewImage: WallpaperPreviewStore.savePreviewData(analysis.previewData),
-            sourceColors: analysis.sourceColors,
-            palettes: analysis.palettes
-        )
+        return WallpaperPreviewStore.stage(analysis)
     }
 }

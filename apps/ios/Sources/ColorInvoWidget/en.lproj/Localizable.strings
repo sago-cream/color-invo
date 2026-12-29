@@ -1,2 +1,4 @@
 "app.title" = "ColorInvo";
 "widget.description" = "Shows your carrier barcode.";
+"開啟 App 儲存載具" = "Open ColorInvo to save your carrier";
+"手機條碼 %@" = "Carrier barcode %@";

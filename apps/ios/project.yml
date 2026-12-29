@@ -89,6 +89,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources/ColorInvoUITests
+      - path: Sources/ColorInvoApp/StagedWallpaper.swift
+      - path: Sources/Shared/CarrierCode.swift
       - path: Sources/Shared/BarcodePalette.swift
     settings:
       base:

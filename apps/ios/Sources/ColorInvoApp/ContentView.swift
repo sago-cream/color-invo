@@ -37,6 +37,10 @@ struct ContentView: View {
     }
 #endif
 
+    private var paletteActionTitle: LocalizedStringKey {
+        model.currentSavedPalette == nil ? "另存配色" : "重新命名"
+    }
+
     var body: some View {
         Group {
 #if DEBUG
@@ -56,7 +60,7 @@ struct ContentView: View {
         .tint(ColorInvoColor.primary)
         .task {
             guard !loaded else { return }
-            await model.start()
+            guard await model.start(), !Task.isCancelled else { return }
             panel = model.isValid ? (model.canCreateSettings ? .style : .colors) : .carrier
             paletteSource = model.draftPalette.meetsCommercialGuidance ? (model.hasWallpaperColors ? .wallpaper : .featured) : .custom
             loaded = true
@@ -70,7 +74,7 @@ struct ContentView: View {
         .onChange(of: model.draftPalette) { _, palette in
             if selectedCard?.hasSameColors(as: palette) != true { selectedCard = nil }
         }
-        .alert(model.currentSavedPalette == nil ? "另存配色" : "重新命名", isPresented: $namingPalette) {
+        .alert(paletteActionTitle, isPresented: $namingPalette) {
             TextField("配色名稱", text: $paletteName)
             Button("取消", role: .cancel) {}
             Button("儲存") {
@@ -429,7 +433,7 @@ struct ContentView: View {
                         .font(.title2)
                         .frame(width: 48, height: 48)
                 }
-                Text(model.wallpaperPreviewImage == nil ? "匯入桌布" : "更換桌布")
+                Text(model.wallpaperPreviewImage == nil ? LocalizedStringKey("匯入桌布") : "更換桌布")
                     .colorInvoText(.control)
                 Spacer()
                 Image(systemName: "chevron.right")

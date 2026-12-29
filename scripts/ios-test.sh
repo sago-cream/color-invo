@@ -42,6 +42,9 @@ case "${IOS_TEST_SCOPE:-full}" in
     smoke)
         suite=ColorInvoUITests/ColorInvoControlInteractionUITests
         set -- "$@" -only-testing:ColorInvoUITests/PaletteTests \
+            -only-testing:ColorInvoUITests/CarrierStorageTests \
+            "-only-testing:$suite/testEmbeddedSlashCannotBecomeAnotherCarrier" \
+            "-only-testing:$suite/testEnglishCarrierAndWallpaperLabels" \
             "-only-testing:$suite/testSetupRequiresValidCarrierAndPreservesChoicesWhenGoingBack" \
             "-only-testing:$suite/testSavedPaletteAndWallpaperVisibilitySurviveRelaunch" \
             "-only-testing:$suite/testWidgetChangesRequireApplyAndCanBeReverted"

@@ -88,16 +88,19 @@ enum WallpaperPreviewStore {
         return decodedPreviewImage(from: data)
     }
 
-    static func savePreviewData(_ data: Data) -> WallpaperPreviewImage? {
-        guard let previewImage = decodedPreviewImage(from: data) else {
-            return nil
+    static func stage(_ analysis: WallpaperImageAnalysis) -> WallpaperPipelineResult? {
+        guard let image = decodedPreviewImage(from: analysis.previewData) else { return nil }
+        let staged: StagedWallpaper?
+        if ColorInvoRuntime.showcaseDataEnabled {
+            staged = nil
+        } else {
+            guard let fileURL,
+                  let file = try? StagedWallpaper(data: analysis.previewData, destination: fileURL)
+            else { return nil }
+            staged = file
         }
-
-        if let fileURL {
-            try? data.write(to: fileURL, options: .atomic)
-        }
-
-        return previewImage
+        return WallpaperPipelineResult(previewImage: image, staged: staged,
+                                       sourceColors: analysis.sourceColors, palettes: analysis.palettes)
     }
 
     static func showcaseImage() -> WallpaperPreviewImage {
@@ -231,6 +234,10 @@ enum WallpaperPreviewStore {
 }
 
 enum ColorInvoRuntime {
+    static func preferenceKey(_ key: String) -> String {
+        showcaseDataEnabled ? "showcase.\(key)" : key
+    }
+
     static var showcaseDataEnabled: Bool {
         ProcessInfo.processInfo.environment["COLORINVO_SHOWCASE_DATA"] == "1"
             || ProcessInfo.processInfo.arguments.contains("--showcase-data")

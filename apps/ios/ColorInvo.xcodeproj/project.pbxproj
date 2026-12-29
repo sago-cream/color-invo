@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0D3C7331FA7206C354018585 /* CarrierCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A11DF4AD04EC6FA7BB2BD6 /* CarrierCode.swift */; };
 		0F6878D8321B36425B233EFA /* CarrierEditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67251E362FF2569A95AE0E78 /* CarrierEditorModel.swift */; };
 		19E0FE47E92A4AB2852A8DEF /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3E156DE3C3A6C9028CD52432 /* Localizable.strings */; };
 		1AC688412E9EFDC588A5E090 /* ColorInvoControlInteractionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ED4D4DA673E33A33CBCB87A /* ColorInvoControlInteractionUITests.swift */; };
@@ -14,6 +15,7 @@
 		2F6D6D68F6213B211A1CBECD /* ColorInvoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BA0A795276F4F92700B1549 /* ColorInvoApp.swift */; };
 		3E5A6A7B8D6B9D927588305C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 2BBDA9BEC927485A857E737C /* InfoPlist.strings */; };
 		3EB7BF13588F47C0BED1C90C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = EC82EA48A35034DDF09959AA /* PrivacyInfo.xcprivacy */; };
+		3F63B610C7250B5A6C860ADF /* CarrierStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B77A550FC0301FDF90AF4600 /* CarrierStorageTests.swift */; };
 		4A5F52AA87314EC8D4F4E17A /* Code39BarcodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2B20F5DD5AE3A8E5B68020 /* Code39BarcodeView.swift */; };
 		586A4116D912718B6ED5A1F8 /* CarrierSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BDCB590CA17AAFCAA3289A5 /* CarrierSettings.swift */; };
 		59CB288722FF02E609E98F16 /* CarrierCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A11DF4AD04EC6FA7BB2BD6 /* CarrierCode.swift */; };
@@ -26,12 +28,14 @@
 		83EA18349769DC41A3FB98E0 /* BarcodePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F02F307BBF02B927FF459 /* BarcodePalette.swift */; };
 		87144DB2203B8129385E424D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E60FD679A095710988F6C9E /* ContentView.swift */; };
 		93EC4DB9295378B794DD9CF4 /* CarrierCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A11DF4AD04EC6FA7BB2BD6 /* CarrierCode.swift */; };
+		9705398C34E4C28A94D575B9 /* StagedWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B2376DF029FB589F47C569 /* StagedWallpaper.swift */; };
 		99423A25509D4D89A6BB4ED3 /* WallpaperProcessing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 229D1D169BB8B49D4B39EE9F /* WallpaperProcessing.swift */; };
 		9AB9EC9138B41414015A4C66 /* ColorInvoWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4A5A4E48BE5EB27BDA9FBD1D /* ColorInvoWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9F305F1286745FFACF52F445 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94F05933D6EBA34CFA44823B /* AppGroup.swift */; };
 		C6B3176503BB5487986DEF9C /* CarrierWidgetKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D32EAE07191D482043DFF71 /* CarrierWidgetKind.swift */; };
 		C81DAC57FBF9C37BD55E6244 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C29623ACA8030B15F2CD0815 /* Assets.xcassets */; };
 		CA90A39D51DDC1BB7CD9827F /* BarcodePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F02F307BBF02B927FF459 /* BarcodePalette.swift */; };
+		D7EC128B1CE6E5B1129C4992 /* StagedWallpaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B2376DF029FB589F47C569 /* StagedWallpaper.swift */; };
 		E14954B2C1BCDF758CD46336 /* CarrierSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BDCB590CA17AAFCAA3289A5 /* CarrierSettings.swift */; };
 		E34174EE6F1F473078394658 /* BarcodePalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2F02F307BBF02B927FF459 /* BarcodePalette.swift */; };
 		E48989FC6777F20360552F02 /* PaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B0D5812E9CD5BB8F2DE2E90 /* PaletteTests.swift */; };
@@ -87,6 +91,7 @@
 		5C656D39AB9EB12EEFA74BB5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		67251E362FF2569A95AE0E78 /* CarrierEditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarrierEditorModel.swift; sourceTree = "<group>"; };
 		7208AE85AD7B21303DCE5955 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		79B2376DF029FB589F47C569 /* StagedWallpaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagedWallpaper.swift; sourceTree = "<group>"; };
 		81A46D55AA2AF0EE56B7D10F /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		86C46C6B4737C9DD08E9ED3E /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		913A130A5A4C24D9EEC4D4FD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -94,6 +99,7 @@
 		9BDCB590CA17AAFCAA3289A5 /* CarrierSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarrierSettings.swift; sourceTree = "<group>"; };
 		9ED4D4DA673E33A33CBCB87A /* ColorInvoControlInteractionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorInvoControlInteractionUITests.swift; sourceTree = "<group>"; };
 		A69AAC56B8350E1A75124EED /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		B77A550FC0301FDF90AF4600 /* CarrierStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarrierStorageTests.swift; sourceTree = "<group>"; };
 		B9A11DF4AD04EC6FA7BB2BD6 /* CarrierCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarrierCode.swift; sourceTree = "<group>"; };
 		C29623ACA8030B15F2CD0815 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CD2F02F307BBF02B927FF459 /* BarcodePalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodePalette.swift; sourceTree = "<group>"; };
@@ -115,6 +121,7 @@
 				4E60FD679A095710988F6C9E /* ContentView.swift */,
 				5C656D39AB9EB12EEFA74BB5 /* Info.plist */,
 				7208AE85AD7B21303DCE5955 /* PrivacyInfo.xcprivacy */,
+				79B2376DF029FB589F47C569 /* StagedWallpaper.swift */,
 				229D1D169BB8B49D4B39EE9F /* WallpaperProcessing.swift */,
 				2BBDA9BEC927485A857E737C /* InfoPlist.strings */,
 				FF28C2EB6F943C7612EF7F0C /* Localizable.strings */,
@@ -186,6 +193,7 @@
 		ED806F9CD0E9819ECC338CD0 /* ColorInvoUITests */ = {
 			isa = PBXGroup;
 			children = (
+				B77A550FC0301FDF90AF4600 /* CarrierStorageTests.swift */,
 				9ED4D4DA673E33A33CBCB87A /* ColorInvoControlInteractionUITests.swift */,
 				1B0D5812E9CD5BB8F2DE2E90 /* PaletteTests.swift */,
 			);
@@ -349,8 +357,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				83EA18349769DC41A3FB98E0 /* BarcodePalette.swift in Sources */,
+				0D3C7331FA7206C354018585 /* CarrierCode.swift in Sources */,
+				3F63B610C7250B5A6C860ADF /* CarrierStorageTests.swift in Sources */,
 				1AC688412E9EFDC588A5E090 /* ColorInvoControlInteractionUITests.swift in Sources */,
 				E48989FC6777F20360552F02 /* PaletteTests.swift in Sources */,
+				D7EC128B1CE6E5B1129C4992 /* StagedWallpaper.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -381,6 +392,7 @@
 				7FAD7B647CC4791735FDBF52 /* Code39BarcodeView.swift in Sources */,
 				2F6D6D68F6213B211A1CBECD /* ColorInvoApp.swift in Sources */,
 				87144DB2203B8129385E424D /* ContentView.swift in Sources */,
+				9705398C34E4C28A94D575B9 /* StagedWallpaper.swift in Sources */,
 				99423A25509D4D89A6BB4ED3 /* WallpaperProcessing.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
