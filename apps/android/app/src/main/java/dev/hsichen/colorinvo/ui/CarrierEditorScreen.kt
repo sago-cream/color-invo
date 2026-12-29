@@ -55,6 +55,12 @@ import dev.hsichen.colorinvo.ui.EditorMetrics as Spacing
 @Composable
 fun CarrierEditorScreen(model: CarrierEditorViewModel = viewModel()) {
     val state by model.state
+    if (state.restoring) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
+    }
     val focus = LocalFocusManager.current
     val photoPicker = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let(model::loadWallpaper) }
     val largeText = LocalDensity.current.fontScale >= 1.3f

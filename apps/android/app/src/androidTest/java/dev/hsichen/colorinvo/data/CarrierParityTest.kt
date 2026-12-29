@@ -16,6 +16,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -95,6 +96,101 @@ class CarrierParityTest {
         }
     }
 
+    @Test fun clearingEditorDrainsRevertDuringRefresh() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeRepository().apply { refreshGate = gate }
+        withContext(Dispatchers.Main) {
+            val model = CarrierEditorViewModel(application, repository)
+            val owner = ViewModelStore().apply { put("editor", model) }
+            try {
+                model.updateCarrierSuffix("XYZ5678")
+                withTimeout(5000) { repository.refreshStarted.await() }
+                model.updateCarrierSuffix("ABC1234")
+                assertFalse(model.state.value.widgetIsReady)
+                assertTrue(model.state.value.isSaving)
+            } finally {
+                owner.clear()
+                gate.complete(Unit)
+            }
+            withTimeout(5000) { while (repository.saved.size < 2) delay(10) }
+            assertEquals(listOf("/XYZ5678", "/ABC1234"), repository.saved.map { it.carrierCode })
+        }
+    }
+
+    @Test fun reopenedEditorWritesAfterTheClosingEditorsRevert() = runBlocking {
+        withContext(Dispatchers.Main) {
+            val gate = CompletableDeferred<Unit>()
+            val repository = FakeRepository().apply { refreshGate = gate }
+            val first = CarrierEditorViewModel(application, repository)
+            val owner = ViewModelStore().apply { put("first", first) }
+            first.updateCarrierSuffix("XYZ5678")
+            withTimeout(5000) { repository.refreshStarted.await() }
+            first.updateCarrierSuffix("ABC1234")
+            owner.clear()
+            val second = CarrierEditorViewModel(application, repository)
+            val replacement = ViewModelStore().apply { put("second", second) }
+            try {
+                assertTrue(second.state.value.restoring)
+                second.setShowsBarcodeValue(false)
+                assertEquals(1, repository.saved.size)
+                gate.complete(Unit)
+                withTimeout(5000) { while (second.state.value.restoring) delay(10) }
+                assertEquals("/ABC1234", second.state.value.settings.carrierCode)
+                delay(450) // A rejected toggle must not survive the debounce window.
+                assertEquals(2, repository.saved.size)
+                assertEquals(repository.saved.last(), second.state.value.settings)
+                second.updateCarrierSuffix("NEW1234")
+                withTimeout(5000) { while (!second.state.value.widgetIsReady) delay(10) }
+                assertEquals(listOf("/XYZ5678", "/ABC1234", "/NEW1234"), repository.saved.map { it.carrierCode })
+            } finally {
+                gate.complete(Unit)
+                replacement.clear()
+            }
+        }
+    }
+
+    @Test fun reopeningRetriesPendingRefreshWithoutRewritingSettings() = runBlocking {
+        withContext(Dispatchers.Main) {
+            val repository = FakeRepository(refreshPending = true)
+            val model = CarrierEditorViewModel(application, repository)
+            val owner = ViewModelStore().apply { put("editor", model) }
+            try {
+                assertFalse(model.state.value.widgetIsReady)
+                withTimeout(5000) { repository.refreshStarted.await() }
+                assertTrue(model.state.value.widgetIsReady)
+                assertTrue(repository.saved.isEmpty())
+            } finally {
+                owner.clear()
+            }
+        }
+    }
+
+    @Test fun failedRefreshDoesNotHideCommittedCarrier() = runBlocking {
+        withModel { model, repository ->
+            repository.refreshGate = CompletableDeferred<Unit>().apply { completeExceptionally(java.io.IOException()) }
+            model.updateCarrierSuffix("XYZ5678")
+            withTimeout(5000) { while (!model.state.value.saveError) delay(10) }
+            assertEquals("/XYZ5678", model.state.value.savedSettings.carrierCode)
+            repository.refreshGate = null
+            model.updateCarrierSuffix("ABC1234")
+            withTimeout(5000) { while (!model.state.value.widgetIsReady) delay(10) }
+            assertEquals("/ABC1234", repository.saved.last().carrierCode)
+        }
+    }
+
+    @Test fun previewWriteFailurePreservesSelection() = runBlocking {
+        withModel { model, repository ->
+            repository.failPreview = true
+            model.loadWallpaper(Uri.parse("content://test/new"))
+            repository.newImage.complete(WallpaperAnalysis(createBitmap(8, 8), listOf(RgbaColor(0x70D6FF))))
+            withTimeout(5000) { while (model.state.value.isAnalyzingWallpaper) delay(10) }
+            assertTrue(model.state.value.wallpaperError)
+            assertNull(model.state.value.wallpaperPreview)
+            assertTrue(model.state.value.settings.dominantColors.isEmpty())
+            assertTrue(repository.saved.isEmpty())
+        }
+    }
+
     @Test fun unreadableWallpaperKeepsThePreviousSelection() = runBlocking {
         withModel { model, repository ->
             model.loadWallpaper(Uri.parse("content://test/new"))
@@ -133,22 +229,30 @@ class CarrierParityTest {
         try { block(model, repository) } finally { owner.clear() }
     }
 
-    private class FakeRepository : CarrierRepository {
+    private class FakeRepository(override val refreshPending: Boolean = false) : CarrierRepository {
         val saved = mutableListOf<CarrierSettings>()
         val oldImage = CompletableDeferred<WallpaperAnalysis?>()
         val newImage = CompletableDeferred<WallpaperAnalysis?>()
         var saveGate: CompletableDeferred<Unit>? = null
-        override fun load() = CarrierSettings(carrierCode = "/ABC1234")
+        override fun load() = saved.lastOrNull() ?: CarrierSettings(carrierCode = "/ABC1234")
         override suspend fun loadPreview(): Bitmap? = null
         override suspend fun analyze(uri: Uri) = withContext(NonCancellable) {
             if (uri.lastPathSegment == "old") oldImage.await() else newImage.await()
         }
-        override suspend fun savePreview(preview: Bitmap) = Unit
+        var failPreview = false
+        override suspend fun savePreview(preview: Bitmap) {
+            if (failPreview) throw java.io.IOException()
+        }
         override suspend fun save(settings: CarrierSettings): Boolean {
             saveGate?.await()
             saved += settings
             return true
         }
-        override suspend fun updateWidgets() = Unit
+        val refreshStarted = CompletableDeferred<Unit>()
+        var refreshGate: CompletableDeferred<Unit>? = null
+        override suspend fun updateWidgets() {
+            refreshStarted.complete(Unit)
+            refreshGate?.await()
+        }
     }
 }

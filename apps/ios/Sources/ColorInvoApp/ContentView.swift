@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var loaded = false
     private enum PaletteSource: String { case featured, wallpaper, custom = "saved" }
     @State private var paletteSource: PaletteSource = .featured
+    @State private var selectedCard: BarcodePalette?
     @State private var namingPalette = false
     @State private var deletingPalette = false
     @State private var paletteName = ""
@@ -65,7 +66,14 @@ struct ContentView: View {
             loaded = true
         }
         .onChange(of: model.draftSettings) { _, _ in model.persistDraft() }
-        .onChange(of: panel) { _, _ in carrierFieldFocused = false }
+        .onChange(of: panel) { _, _ in
+            carrierFieldFocused = false
+            selectedCard = nil
+        }
+        .onChange(of: paletteSource) { _, _ in selectedCard = nil }
+        .onChange(of: model.draftPalette) { _, palette in
+            if selectedCard?.hasSameColors(as: palette) != true { selectedCard = nil }
+        }
         .alert(paletteActionTitle, isPresented: $namingPalette) {
             TextField("配色名稱", text: $paletteName)
             Button("取消", role: .cancel) {}
@@ -153,7 +161,7 @@ struct ContentView: View {
                     .accessibilityIdentifier("dismissCarrierKeyboard")
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 } else {
-                    panelPicker
+                    bottomControls
                 }
             }
             .padding(.horizontal, 16)
@@ -173,14 +181,29 @@ struct ContentView: View {
     }
 
     private var panelPicker: some View {
-        Picker("我的小工具", selection: $panel) {
+        HStack(spacing: 0) {
             ForEach(Panel.allCases, id: \.self) { item in
-                Text(item.label).tag(item)
+                let selected = panel == item
+                Button { panel = item } label: {
+                    Text(item.label)
+                        .font(.subheadline.weight(selected ? .bold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(ColorInvoColor.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(ColorInvoColor.text.opacity(selected ? 0.10 : 0), in: Capsule())
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("panel.\(item.rawValue)")
             }
         }
-        .pickerStyle(.segmented)
-        .controlSize(.large)
-        .frame(minHeight: 44)
+        .padding(2)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .floatingSurface()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("我的小工具")
     }
 
     private func installInstruction(number: Int, text: LocalizedStringKey) -> some View {
@@ -313,6 +336,7 @@ struct ContentView: View {
                     .foregroundStyle(ColorInvoColor.warning)
             }
             if paletteSource == .custom && !model.savedPalettes.isEmpty {
+                Text("我的配色").font(.headline)
                 paletteGrid(model.savedPalettes, source: .custom)
             }
         }
@@ -326,46 +350,68 @@ struct ContentView: View {
             backgroundColorPicker
             barColorPicker
         }
-        HStack {
-            Text("我的配色").font(.headline)
-            Spacer()
-            if let saved = model.currentSavedPalette {
-                Menu {
-                    Button {
-                        paletteName = saved.name
-                        namingPalette = true
-                    } label: {
-                        Label("重新命名", systemImage: "pencil")
-                    }
-                    Button(role: .destructive) { deletingPalette = true } label: {
-                        Label("刪除配色", systemImage: "trash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var bottomControls: some View {
+        let custom = panel == .colors && paletteSource == .custom
+        let showsSave = custom && model.currentSavedPalette == nil
+        if custom, let saved = model.currentSavedPalette, selectedCard?.hasSameColors(as: saved) == true {
+            HStack(spacing: 12) {
+                Button { selectedCard = nil } label: {
+                    Image(systemName: "xmark").frame(width: 48, height: 48)
                 }
-                .accessibilityLabel("管理配色")
+                .accessibilityLabel("完成")
+                .accessibilityIdentifier("closePaletteActions")
+                Spacer(minLength: 0)
+                Button {
+                    paletteName = saved.name
+                    namingPalette = true
+                } label: {
+                    ViewThatFits(in: .horizontal) {
+                        Label("重新命名", systemImage: "pencil")
+                            .font(.body.weight(.semibold))
+                            .padding(.horizontal, 16)
+                            .fixedSize()
+                        Image(systemName: "pencil").frame(width: 48)
+                    }
+                    .frame(minHeight: 48)
+                }
+                .accessibilityLabel("重新命名")
                 .accessibilityValue(Text(verbatim: saved.name))
-                .accessibilityIdentifier("paletteActions")
-            } else {
+                .accessibilityIdentifier("renamePalette")
+                Spacer(minLength: 0)
+                Button(role: .destructive) { deletingPalette = true } label: {
+                    Image(systemName: "trash").frame(width: 48, height: 48)
+                }
+                .accessibilityLabel("刪除配色")
+                .accessibilityValue(Text(verbatim: saved.name))
+                .accessibilityIdentifier("deletePalette")
+            }
+            .buttonStyle(PaletteActionStyle())
+            .alert("刪除配色", isPresented: $deletingPalette) {
+                Button("取消", role: .cancel) {}
+                Button("刪除", role: .destructive) {
+                    model.deleteCurrentPalette()
+                    selectedCard = nil
+                }
+            } message: { Text(verbatim: saved.name) }
+        } else {
+            if showsSave {
                 Button {
                     paletteName = ""
                     namingPalette = true
                 } label: {
-                    Label("另存配色", systemImage: "bookmark")
-                        .colorInvoText(.control)
-                        .frame(minHeight: 44)
+                    Image(systemName: "bookmark").frame(width: 48, height: 48)
                 }
+                .buttonStyle(PaletteActionStyle())
+                .disabled(model.isAnalyzingWallpaper)
+                .accessibilityLabel("另存配色")
                 .accessibilityIdentifier("savePalette")
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            panelPicker
         }
-        .disabled(model.isAnalyzingWallpaper)
-        .alert("刪除配色", isPresented: $deletingPalette) {
-            Button("取消", role: .cancel) {}
-            Button("刪除", role: .destructive) { model.deleteCurrentPalette() }
-        } message: { Text(verbatim: model.currentSavedPalette?.name ?? "") }
     }
 
     private var wallpaperColorSection: some View {
@@ -427,6 +473,7 @@ struct ContentView: View {
                 Button {
                     if source == .wallpaper { model.selectPalette(palette) }
                     else if !selected { model.applySavedPalette(palette) }
+                    if source == .custom { selectedCard = palette }
                 } label: {
                     VStack(spacing: 6) {
                         scaledWidgetArtwork(model.decoration, palette: palette)
@@ -659,6 +706,29 @@ private struct PalettePicker: UIViewControllerRepresentable {
         func colorPickerViewController(_ viewController: UIColorPickerViewController,
                                        didSelect color: UIColor, continuously: Bool) {
             update(Color(uiColor: color))
+        }
+    }
+}
+
+private struct PaletteActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let label = configuration.label
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .foregroundStyle(ColorInvoColor.text)
+            .contentShape(Capsule())
+        label.floatingSurface(interactive: true)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func floatingSurface(interactive: Bool = false) -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(interactive ? .regular.interactive() : .regular, in: Capsule())
+        } else {
+            background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(ColorInvoColor.hairline))
         }
     }
 }

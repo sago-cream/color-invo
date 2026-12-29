@@ -35,13 +35,13 @@ class CarrierEditorScreenTest {
 
     @Test fun carrierEntryUpdatesPreviewAndValidation() {
         composeRule.onNodeWithTag("widget-status").assertTextContains(composeRule.activity.getString(R.string.not_synced))
-        composeRule.onNodeWithTag("carrier-code").performTextReplacement("abc1234")
+        composeRule.onNodeWithTag("carrier-code").performTextReplacement("xyz5678")
         composeRule.onNodeWithTag("carrier-code").performImeAction()
-        composeRule.onNodeWithTag("carrier-code").assertTextContains("ABC1234")
+        composeRule.onNodeWithTag("carrier-code").assertTextContains("XYZ5678")
         composeRule.waitUntil(5000) { model.state.value.widgetIsReady }
         composeRule.onNodeWithTag("widget-status").assertTextContains(composeRule.activity.getString(R.string.synced))
         composeRule.onNodeWithTag("show-carrier-value").assertIsOn()
-        composeRule.onNodeWithTag("carrier-preview").assertContentDescriptionContains("/ABC1234", substring = true)
+        composeRule.onNodeWithTag("carrier-preview").assertContentDescriptionContains("/XYZ5678", substring = true)
     }
 
     @Test fun invalidCharactersShowAnEmptyPreviewWithoutReplacingSavedCarrier() {
@@ -51,6 +51,8 @@ class CarrierEditorScreenTest {
         composeRule.onNodeWithTag("carrier-code").performTextReplacement("ABC_123")
         composeRule.onNodeWithTag("carrier-code").performImeAction()
         composeRule.onNodeWithTag("widget-status").assertTextContains(composeRule.activity.getString(R.string.not_synced))
+        composeRule.onNodeWithTag("carrier-preview")
+            .assertContentDescriptionEquals(composeRule.activity.getString(R.string.preview_empty))
         org.junit.Assert.assertEquals("/ABC1234", CarrierStore(composeRule.activity).load().carrierCode)
     }
 

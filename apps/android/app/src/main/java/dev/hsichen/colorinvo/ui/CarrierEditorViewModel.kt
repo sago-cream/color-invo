@@ -17,12 +17,14 @@ import dev.hsichen.colorinvo.domain.WallpaperPaletteGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class CarrierEditorState(
     val settings: CarrierSettings,
@@ -31,12 +33,15 @@ data class CarrierEditorState(
     val wallpaperPreview: Bitmap? = null,
     val isAnalyzingWallpaper: Boolean = false,
     val wallpaperError: Boolean = false,
+    val restoring: Boolean = false,
+    val writing: Boolean = false,
+    val refreshPending: Boolean = false,
     val saveError: Boolean = false,
 ) {
     val carrierSuffix get() = settings.carrierCode.removePrefix("/")
     val carrierIsValid get() = CarrierCode.isValid(settings.carrierCode)
-    val isSaving get() = settings.canSync && settings != savedSettings && !saveError
-    val widgetIsReady get() = settings.canSync && settings == savedSettings && !saveError
+    val isSaving get() = settings.canSync && (writing || refreshPending || settings != savedSettings) && !saveError
+    val widgetIsReady get() = settings.canSync && !isSaving && !saveError
     val selectedPaletteIndex get() = wallpaperPalettes.indexOfFirst { it.hasSameColors(settings.wallpaperBasePalette) }
     val canResetPalette get() = settings.wallpaperBasePalette?.let { !it.hasSameColors(settings.palette) } == true
 }
@@ -47,32 +52,71 @@ class CarrierEditorViewModel(
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(application, LocalCarrierRepository(application))
 
+    private companion object {
+        val storeMutex = Mutex()
+        var closingWriter: Job? = null
+    }
+
     private val saveRequests = Channel<CarrierSettings?>(Channel.CONFLATED)
     private var wallpaperJob: Job? = null
     private var wallpaperRequest = 0
     private var paletteRevision = 0
-    val state = mutableStateOf(repository.load().let { CarrierEditorState(it, wallpaperPalettes = WallpaperPaletteGenerator.palettes(it.dominantColors)) })
+    val state = mutableStateOf(repository.load().let { CarrierEditorState(it, refreshPending = repository.refreshPending, wallpaperPalettes = WallpaperPaletteGenerator.palettes(it.dominantColors)) })
+
+    private val writer = startSaving()
+
+    // Closing the channel flushes the last debounced edit even if a refresh is suspended.
+    override fun onCleared() {
+        closingWriter = writer
+        saveRequests.close()
+    }
 
     @OptIn(FlowPreview::class)
-    private fun startSaving() = viewModelScope.launch {
-        // A single writer finishes an in-flight save before handling the latest draft.
+    private fun startSaving() = CoroutineScope(Dispatchers.Main.immediate).launch {
+        // A replacement editor can open while the previous editor is draining.
+        val previous = closingWriter
+        if (previous != null && !previous.isCompleted) {
+            state.value = state.value.copy(restoring = true, writing = true)
+            previous.join()
+            val saved = repository.load()
+            state.value = state.value.copy(
+                restoring = false,
+                settings = saved,
+                savedSettings = saved,
+                refreshPending = repository.refreshPending,
+                writing = false,
+                wallpaperPalettes = WallpaperPaletteGenerator.palettes(saved.dominantColors),
+            )
+        }
+        if (state.value.refreshPending && state.value.settings == state.value.savedSettings) scheduleSave()
         saveRequests.receiveAsFlow().debounce(350).collect { settings ->
-            if (settings == null || settings == state.value.savedSettings) return@collect
-            withContext(NonCancellable) {
-                try {
-                    if (repository.save(settings)) {
-                        repository.updateWidgets()
-                        state.value = state.value.copy(savedSettings = settings, saveError = false)
-                    } else state.value = state.value.copy(saveError = true)
-                } catch (_: Exception) {
-                    state.value = state.value.copy(saveError = true)
-                }
+            if (settings == null) return@collect
+            storeMutex.withLock { write(settings) }
+        }
+    }
+
+    private suspend fun write(settings: CarrierSettings) {
+        val changed = settings != repository.load()
+        if (!changed && !state.value.refreshPending && !repository.refreshPending) {
+            state.value = state.value.copy(savedSettings = settings)
+            return
+        }
+        state.value = state.value.copy(writing = true, saveError = false)
+        try {
+            if (changed) {
+                check(repository.save(settings))
+                state.value = state.value.copy(savedSettings = settings, refreshPending = true)
             }
+            repository.updateWidgets()
+            state.value = state.value.copy(refreshPending = false)
+        } catch (_: Exception) {
+            state.value = state.value.copy(saveError = state.value.settings == settings)
+        } finally {
+            state.value = state.value.copy(writing = false)
         }
     }
 
     init {
-        startSaving()
         viewModelScope.launch {
             val preview = repository.loadPreview()
             if (wallpaperRequest == 0) state.value = state.value.copy(wallpaperPreview = preview)
@@ -113,6 +157,7 @@ class CarrierEditorViewModel(
     fun setShowsBarcodeValue(value: Boolean) = updateSettings { copy(showsBarcodeValue = value) }
 
     fun loadWallpaper(uri: Uri) {
+        if (state.value.restoring) return
         wallpaperJob?.cancel()
         val request = ++wallpaperRequest
         val revision = paletteRevision
@@ -149,6 +194,7 @@ class CarrierEditorViewModel(
     }
 
     private fun updateSettings(transform: CarrierSettings.() -> CarrierSettings) {
+        if (state.value.restoring) return
         val settings = state.value.settings.transform()
         if (settings == state.value.settings) return
         state.value = state.value.copy(settings = settings)
