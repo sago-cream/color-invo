@@ -58,8 +58,6 @@ struct CarrierBarcodePanel: View {
     var horizontalPadding: CGFloat = 18
     var verticalPadding: CGFloat = 16
     var fillsAvailableSpace = false
-    var dominantColors: [RGBAColor] = []
-    var waveColor: RGBAColor?
     var showsCat = false
 
     var body: some View {
@@ -123,7 +121,7 @@ struct CarrierBarcodePanel: View {
 
             if showsWave && !showsCat {
                 CarrierBarcodeWaveShape()
-                    .fill(waveFillColor)
+                    .fill(palette.paintColor.color)
                     .frame(height: waveHeight)
                     .scaleEffect(y: -1)
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -167,19 +165,11 @@ struct CarrierBarcodePanel: View {
     private var waveHeight: CGFloat {
         barcodeHeight >= 120 ? 76 : 60
     }
-
-    private var waveFillColor: Color {
-        waveColor?.color
-            ?? dominantColors.first?.color
-            ?? RGBAColor(hex: 0x0066FF).color
-    }
 }
 
 struct CarrierWidgetContentView: View {
     let carrierCode: String
     let palette: BarcodePalette
-    let dominantColors: [RGBAColor]
-    var waveColor: RGBAColor?
     var showsWave = true
     var showsBarcodeValue = true
     var showsCat = false
@@ -199,8 +189,6 @@ struct CarrierWidgetContentView: View {
                     horizontalPadding: 0,
                     verticalPadding: 8,
                     fillsAvailableSpace: true,
-                    dominantColors: dominantColors,
-                    waveColor: waveColor,
                     showsCat: showsCat
                 )
             } else {
@@ -819,7 +807,6 @@ private enum BarcodeCatDamageRenderer {
         let stripHorizontalBias: CGFloat
         let drawStrip: Bool
     }
-
 }
 
 private struct BarcodeCatDamageSeed {

@@ -35,7 +35,21 @@ if phones:
     [[ -n "$DESTINATION" ]] || ios_die "No available iPhone simulator. Install an iOS runtime or set IOS_TEST_DESTINATION."
 fi
 
-xcodebuild \
+# Keep local runs and the publication gate comprehensive by default.
+set -- -test-timeouts-enabled YES -default-test-execution-time-allowance 180
+case "${IOS_TEST_SCOPE:-full}" in
+    full) ;;
+    smoke)
+        suite=ColorInvoUITests/ColorInvoControlInteractionUITests
+        set -- "$@" -only-testing:ColorInvoUITests/PaletteTests \
+            "-only-testing:$suite/testSetupRequiresValidCarrierAndPreservesChoicesWhenGoingBack" \
+            "-only-testing:$suite/testSavedPaletteAndWallpaperVisibilitySurviveRelaunch" \
+            "-only-testing:$suite/testWidgetChangesRequireApplyAndCanBeReverted"
+        ;;
+    *) ios_die "Unknown IOS_TEST_SCOPE" ;;
+esac
+
+xcodebuild "$@" \
     -project "$IOS_PROJECT_PATH" \
     -scheme "$IOS_SCHEME_NAME" \
     -configuration "$CONFIGURATION" \

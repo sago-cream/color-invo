@@ -54,7 +54,7 @@ https://colorinvo.hsichen.dev/
 
 ## Next release
 
-Draft only. Version 0.3.0 build 16 is in TestFlight. There was no 0.3.0 App Store version at audit time.
+Version 0.3.0 is in Prepare for Submission with build 20 attached. The files below are the source for the localized descriptions and release notes.
 
 ### Traditional Chinese
 
@@ -62,35 +62,11 @@ Draft only. Version 0.3.0 build 16 is in TestFlight. There was no 0.3.0 App Stor
 
 **Subtitle**　電子發票載具小工具，從桌布取色
 
-**Keywords**　`手機條碼,統一發票,雲端,主畫面,配色,貓咪,調色盤,台灣,ColorInvo,自訂`
+**Keywords**　`手機條碼,統一發票,雲端,主畫面,配色,貓咪,調色盤,台灣,ColorInvo,自訂,手機載具,發票載具,自製載具`
 
-**Description**
+[Description](store/apple/zh-Hant.txt) · [What’s New](release/notes/zh-TW.txt)
 
-結帳時是載具，平常是裝飾。
-
-條色盤把電子發票的手機條碼做成主畫面小工具。選一張桌布，就有三組配色可以試。用喜歡的顏色，讓條碼裡的線條變成圖案。
-
-- 讓貓貓勾住幾條線、沾上一抹顏料，或只留俐落的直線。
-- 自己挑條碼和底色，替喜歡的配色取名收藏。
-- 先在桌布上預覽，按下「套用」才會更新小工具。
-
-桌布取色在手機上完成。條色盤也會檢查條碼和底色的對比。
-
-**What’s New**
-
-這次，換桌布也能把喜歡的配色留下來了。
-
-- 自訂配色可以取名、重新命名，隨時換回來。
-- 試色時可以暫時隱藏桌布。
-- 還沒挑好就關掉 App？下次打開，接著上次的草稿繼續調。按下「套用」才會更新小工具。
-
-**Optional promotional text**
-
-換了桌布，捨不得原來的配色？先幫它取個名字，下次一點就能換回來。
-
-### English listing candidate
-
-Use only if adding an English product page. Confirm storefront availability and localize screenshots before publishing.
+### English (US)
 
 **Name**　ColorInvo
 
@@ -98,25 +74,7 @@ Use only if adding an English product page. Confirm storefront availability and 
 
 **Keywords**　`barcode,receipt,wallpaper,home screen,colors,personalize,cat,design,theme,customize`
 
-**Description**
-
-A barcode at checkout. A touch of style on your Home Screen.
-
-Turn your Taiwan e-invoice barcode into an iPhone widget. Choose a wallpaper and try three color pairs drawn from the photo.
-
-- Let a cat tug at the bars, turn them into a paintbrush, or keep the lines straight.
-- Pick the bar and background colors yourself and save your favorite combinations by name.
-- Preview the result on your wallpaper. Your widget keeps its current look until you tap Apply.
-
-ColorInvo samples the photo on your device and checks the contrast between the bars and their background.
-
-**What’s New**
-
-Save and rename your favorite palettes, hide the wallpaper while comparing colors, and pick up unfinished edits next time you open the app. Tap Apply when you’re ready to update your widget.
-
-**Optional promotional text**
-
-New wallpaper? Save your old colors by name so you can bring them back in a tap.
+[Description](store/apple/en-US.txt) · [What’s New](release/notes/en-US.txt)
 
 **Links**　[Marketing](https://colorinvo.hsichen.dev/en/) · [Support](https://colorinvo.hsichen.dev/en/support/) · [Privacy](https://colorinvo.hsichen.dev/en/privacy/)
 
@@ -124,7 +82,7 @@ New wallpaper? Save your old colors by name so you can bring them back in a tap.
 
 Each frame should stand alone. Use actual app UI, a sample code and a real photograph. Keep the complete barcode visible.
 
-1. **結帳時是載具，平常是裝飾。** Show the complete widget preview over the matching photograph. Lead with the result.
+1. **裝飾你的載具** Show the complete widget preview over the matching photograph. Lead with the result.
 2. **一張桌布，三組配色。** Show the Wallpaper tab with the same photo and its three suggestions. The six curated palettes in Picks illustrate a different feature.
 3. **同一組配色，換個樣式。** Show the style picker with the same colors across designs. Avoid promises about every checkout scanner.
 
