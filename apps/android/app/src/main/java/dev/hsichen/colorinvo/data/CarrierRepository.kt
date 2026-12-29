@@ -8,7 +8,9 @@ import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Build
-import android.util.AtomicFile
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import kotlinx.coroutines.ensureActive
 import androidx.core.graphics.scale
 import androidx.glance.appwidget.updateAll
 import dev.hsichen.colorinvo.domain.RgbaColor
@@ -23,6 +25,7 @@ import kotlinx.coroutines.withContext
 data class WallpaperAnalysis(val preview: Bitmap, val colors: List<RgbaColor>)
 
 interface CarrierRepository {
+    val refreshPending: Boolean get() = false
     fun load(): CarrierSettings
     suspend fun loadPreview(): Bitmap?
     suspend fun analyze(uri: Uri): WallpaperAnalysis?
@@ -32,14 +35,14 @@ interface CarrierRepository {
 }
 
 class LocalCarrierRepository(private val context: Context) : CarrierRepository {
-    private val previewMutex = Mutex()
     private val store = CarrierStore(context)
-    private val previewFile = AtomicFile(File(context.filesDir, "wallpaper-preview.jpg"))
+    private val previewFile = File(context.filesDir, "wallpaper-preview.jpg")
 
+    override val refreshPending get() = store.refreshPending
     override fun load() = store.load()
 
     override suspend fun loadPreview(): Bitmap? = withContext(Dispatchers.IO) {
-        runCatching { previewFile.openRead().use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        runCatching { previewFile.inputStream().use { BitmapFactory.decodeStream(it) } }.getOrNull()
     }
 
     override suspend fun analyze(uri: Uri): WallpaperAnalysis? = withContext(Dispatchers.IO) {
@@ -55,19 +58,23 @@ class LocalCarrierRepository(private val context: Context) : CarrierRepository {
 
     override suspend fun savePreview(preview: Bitmap) = withContext(Dispatchers.IO) {
         previewMutex.withLock {
-        val stream = previewFile.startWrite()
-        try {
-            check(preview.compress(Bitmap.CompressFormat.JPEG, 76, stream))
-            previewFile.finishWrite(stream)
-        } catch (error: Exception) {
-            previewFile.failWrite(stream)
-            throw error
-        }
+            val staged = File.createTempFile("preview-", ".jpg", context.filesDir)
+            try {
+                staged.outputStream().use { check(preview.compress(Bitmap.CompressFormat.JPEG, 76, it)) }
+                ensureActive()
+                Files.move(staged.toPath(), previewFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                Unit
+            } finally {
+                staged.delete()
+            }
         }
     }
 
     override suspend fun save(settings: CarrierSettings) = withContext(Dispatchers.IO) { store.save(settings) }
-    override suspend fun updateWidgets() { ColorInvoWidget().updateAll(context) }
+    override suspend fun updateWidgets() {
+        ColorInvoWidget().updateAll(context)
+        store.markRefreshed()
+    }
 
     private fun decodePreview(uri: Uri): Bitmap? {
         if (Build.VERSION.SDK_INT >= 28) {
@@ -109,5 +116,8 @@ class LocalCarrierRepository(private val context: Context) : CarrierRepository {
         return preview
     }
 
-    private companion object { const val MAXIMUM_DIMENSION = 900 }
+    private companion object {
+        const val MAXIMUM_DIMENSION = 900
+        val previewMutex = Mutex()
+    }
 }

@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -20,6 +21,7 @@ import dev.hsichen.colorinvo.data.CarrierSettings
 import dev.hsichen.colorinvo.data.CarrierStore
 import dev.hsichen.colorinvo.widget.ColorInvoWidget
 import dev.hsichen.colorinvo.widget.ColorInvoWidgetReceiver
+import dev.hsichen.colorinvo.widget.decode
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -34,7 +36,8 @@ class WidgetLifecycleTest {
         val rendered = AtomicBoolean(false)
         val refreshed = AtomicBoolean(false)
         val store = CarrierStore(context)
-        val previous = store.load()
+        val preferences = context.getSharedPreferences("carrier-settings", Context.MODE_PRIVATE)
+        val previous = preferences.all
         val host = object : AppWidgetHost(context, 0x4349) {
             override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo): AppWidgetHostView =
                 object : AppWidgetHostView(context) {
@@ -81,11 +84,21 @@ class WidgetLifecycleTest {
             if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) host.deleteAppWidgetId(widgetId)
             host.stopListening()
             instrumentation.uiAutomation.dropShellPermissionIdentity()
-            store.save(previous)
+            val editor = preferences.edit().clear()
+            for ((key, value) in previous) {
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                }
+            }
+            editor.apply()
         }
     }
 
-    private fun hasRenderedImage(view: View, code: String): Boolean =
-        (view is ImageView && view.drawable != null && view.contentDescription?.contains(code) == true) ||
-            (view is ViewGroup && (0 until view.childCount).any { hasRenderedImage(view.getChildAt(it), code) })
+    private fun hasRenderedImage(view: View, code: String): Boolean {
+        if (view is ViewGroup) return (0 until view.childCount).any { hasRenderedImage(view.getChildAt(it), code) }
+        if (view !is ImageView || view.contentDescription?.contains(code) != true) return false
+        val bitmap = (view.drawable as? BitmapDrawable)?.bitmap ?: return false
+        return runCatching { decode(bitmap, bitmap.height / 5) }.getOrNull() == code
+    }
 }
