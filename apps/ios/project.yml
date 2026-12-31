@@ -28,7 +28,7 @@ targets:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CURRENT_PROJECT_VERSION: 16
-        MARKETING_VERSION: 0.3.1
+        MARKETING_VERSION: 0.3.2
         PRODUCT_BUNDLE_IDENTIFIER: dev.hsichen.colorinvo
         PRODUCT_NAME: ColorInvo
         PROVISIONING_PROFILE_SPECIFIER: "$(COLORINVO_APP_PROFILE)"
@@ -66,7 +66,7 @@ targets:
     settings:
       base:
         CURRENT_PROJECT_VERSION: 16
-        MARKETING_VERSION: 0.3.1
+        MARKETING_VERSION: 0.3.2
         PRODUCT_BUNDLE_IDENTIFIER: dev.hsichen.colorinvo.widget
         PRODUCT_NAME: ColorInvoWidget
         PROVISIONING_PROFILE_SPECIFIER: "$(COLORINVO_WIDGET_PROFILE)"

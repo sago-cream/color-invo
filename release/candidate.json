@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
-    "version": "0.3.1",
-    "previousVersion": "0.3.0",
-    "previousSha": "c0bfd40202bdadea90cd89ceb49ef3ea35b0ac34",
-    "changesThroughSha": "ed91736271f29c6e48c61f5e3979db870040b30f",
+    "version": "0.3.2",
+    "previousVersion": "0.3.1",
+    "previousSha": "7258a3d41507936eaada0bbf4edfe1abafac4116",
+    "changesThroughSha": "7bff551b5fe3dbac7a653e147817806e8592963f",
     "platforms": [
         "ios"
     ]
